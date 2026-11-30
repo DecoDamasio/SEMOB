@@ -182,6 +182,7 @@ class _HomePageState extends State<HomePage> {
       saveText: 'Aplicar',
       cancelText: 'Cancelar',
       confirmText: 'Aplicar',
+      builder: (context, calendario) => _JanelaCalendario(limites: limites, calendario: calendario!),
     );
     if (escolhido == null) return;
 
@@ -372,6 +373,90 @@ class _HomePageState extends State<HomePage> {
           OutlinedButton(
             onPressed: sessaoExpirada ? widget.onSair : () => setState(_carregar),
             child: Text(sessaoExpirada ? 'Entrar novamente' : 'Tentar novamente'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Calendário do intervalo personalizado com os limites dos dados no topo.
+/// No computador vira uma janela no centro; no celular ocupa a tela toda.
+class _JanelaCalendario extends StatelessWidget {
+  final LimitesDatas limites;
+  final Widget calendario;
+
+  const _JanelaCalendario({required this.limites, required this.calendario});
+
+  @override
+  Widget build(BuildContext context) {
+    final conteudo = Material(
+      color: Cores.superficie,
+      child: Column(
+        children: [
+          _FaixaDadosDisponiveis(limites: limites),
+          Expanded(child: calendario),
+        ],
+      ),
+    );
+
+    if (MediaQuery.sizeOf(context).width < 600) return conteudo;
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420, maxHeight: 660),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(Raio.cartao),
+          child: conteudo,
+        ),
+      ),
+    );
+  }
+}
+
+class _FaixaDadosDisponiveis extends StatelessWidget {
+  final LimitesDatas limites;
+
+  const _FaixaDadosDisponiveis({required this.limites});
+
+  @override
+  Widget build(BuildContext context) {
+    final dias = limites.fim.difference(limites.inicio).inDays + 1;
+
+    return Container(
+      color: Cores.infoFundo,
+      padding: const EdgeInsets.fromLTRB(Espaco.lg, Espaco.md, Espaco.sm, Espaco.md),
+      child: Row(
+        children: [
+          const Icon(Icons.event_available_outlined, size: 20, color: Cores.info),
+          const SizedBox(width: Espaco.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Dados disponíveis',
+                  style: TextStyle(fontSize: 12, color: Cores.textoSecundario),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${formatarData(limites.inicio)} a ${formatarData(limites.fim)} · $dias dias',
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: Cores.texto,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // Fecha o calendário já com o intervalo inteiro, sem precisar clicar em Aplicar.
+          TextButton(
+            onPressed: () => Navigator.pop(
+              context,
+              DateTimeRange(start: limites.inicio, end: limites.fim),
+            ),
+            child: const Text('Usar tudo'),
           ),
         ],
       ),

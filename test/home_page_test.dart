@@ -84,6 +84,16 @@ Future<void> _esperarCarregamento(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Clica em "Personalizado", espera os limites (/api/datas) e o calendário abrir.
+Future<void> _abrirCalendario(WidgetTester tester) async {
+  await tester.tap(find.text('Personalizado'));
+  for (var i = 0; i < 20 && find.byType(DateRangePickerDialog).evaluate().isEmpty; i++) {
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
+    await tester.pump();
+  }
+  await tester.pumpAndSettle();
+}
+
 void _usarTela(WidgetTester tester, Size tamanho) {
   tester.view.physicalSize = tamanho;
   tester.view.devicePixelRatio = 1;
@@ -150,13 +160,7 @@ void main() {
     await tester.pumpWidget(api.home(Perfil.gestor));
     await _esperarCarregamento(tester);
 
-    // Busca os limites do calendário (/api/datas) e abre o seletor de datas.
-    await tester.tap(find.text('Personalizado'));
-    for (var i = 0; i < 20 && find.byType(DateRangePickerDialog).evaluate().isEmpty; i++) {
-      await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
-      await tester.pump();
-    }
-    await tester.pumpAndSettle();
+    await _abrirCalendario(tester);
 
     // O calendário abre no intervalo da tela (semanal: 08/09 a 14/09); aplica sem mudar.
     expect(find.text('Escolha o período'), findsOneWidget);
@@ -172,6 +176,34 @@ void main() {
     });
     expect(tester.takeException(), isNull);
   });
+
+  for (final tela in const [Size(1440, 900), Size(390, 844)]) {
+    testWidgets('calendário mostra os dados disponíveis e "Usar tudo" aplica o intervalo inteiro '
+        '(${tela.width.toInt()}px)', (tester) async {
+      _usarTela(tester, tela);
+      final api = _ApiDeTeste();
+      await tester.pumpWidget(api.home(Perfil.gestor));
+      await _esperarCarregamento(tester);
+
+      await _abrirCalendario(tester);
+
+      // Limites de test/fixtures/datas.json: 01/07/2026 a 14/09/2026.
+      expect(find.text('Dados disponíveis'), findsOneWidget);
+      expect(find.text('01/07/2026 a 14/09/2026 · 76 dias'), findsOneWidget);
+
+      await tester.tap(find.text('Usar tudo'));
+      await _esperarCarregamento(tester);
+
+      expect(find.byType(DateRangePickerDialog), findsNothing);
+      final resumo = api.consultas.lastWhere((url) => url.path == '/api/resumo');
+      expect(resumo.queryParameters, {
+        'periodo': 'personalizado',
+        'inicio': '2026-07-01',
+        'fim': '2026-09-14',
+      });
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   final abasPorPerfil = {
     Perfil.gestor: _abas,
