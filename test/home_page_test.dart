@@ -13,9 +13,10 @@ import 'package:semob/services/operacao_service.dart';
 import 'package:semob/widgets/app_header.dart';
 
 /// Responde com os JSONs salvos em test/fixtures (cópias reais da API) e
-/// guarda as alterações de usuário enviadas.
+/// guarda as alterações de usuário enviadas e os endereços consultados.
 class _ApiDeTeste {
   final alteracoes = <Map<String, dynamic>>[];
+  final consultas = <Uri>[];
 
   late final cliente = MockClient((requisicao) async {
     if (requisicao.method == 'PATCH') {
@@ -30,6 +31,7 @@ class _ApiDeTeste {
       });
     }
 
+    consultas.add(requisicao.url);
     final rota = requisicao.url.pathSegments.last;
     final periodo = requisicao.url.queryParameters['periodo'];
     final arquivo = File(
@@ -90,7 +92,7 @@ Finder _abaNoMenu(String rotulo) =>
     find.descendant(of: find.byType(AppHeader), matching: find.text(rotulo));
 
 const _abas = ['Visão geral', 'Passagens', 'Operações', 'Anomalias', 'Finanças', 'Usuários'];
-const _periodos = ['Diário', 'Semanal', 'Mensal'];
+const _periodos = ['Diário', 'Semanal', 'Quinzenal', 'Mensal'];
 
 void main() {
   for (final tamanho in [const Size(1440, 900), const Size(390, 844)]) {
@@ -131,6 +133,35 @@ void main() {
       },
     );
   }
+
+  testWidgets('intervalo personalizado vem do calendário e vai para a API', (tester) async {
+    _usarTela(tester, const Size(1440, 900));
+    final api = _ApiDeTeste();
+    await tester.pumpWidget(api.home(Perfil.gestor));
+    await _esperarCarregamento(tester);
+
+    // Busca os limites do calendário (/api/datas) e abre o seletor de datas.
+    await tester.tap(find.text('Personalizado'));
+    for (var i = 0; i < 20 && find.byType(DateRangePickerDialog).evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+
+    // O calendário abre no intervalo da tela (semanal: 08/09 a 14/09); aplica sem mudar.
+    expect(find.text('Escolha o período'), findsOneWidget);
+    await tester.tap(find.text('Aplicar'));
+    await _esperarCarregamento(tester);
+
+    expect(find.text('08/09 – 14/09'), findsOneWidget);
+    final resumo = api.consultas.lastWhere((url) => url.path == '/api/resumo');
+    expect(resumo.queryParameters, {
+      'periodo': 'personalizado',
+      'inicio': '2026-09-08',
+      'fim': '2026-09-14',
+    });
+    expect(tester.takeException(), isNull);
+  });
 
   final abasPorPerfil = {
     Perfil.gestor: _abas,

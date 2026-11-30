@@ -112,12 +112,19 @@ Rotas públicas e de conta:
 | `GET /api/usuarios` | contas e solicitações (só gestor) |
 | `PATCH /api/usuarios/:id` | `{status: aprovado\|recusado, perfil?}` (só gestor) |
 
-As rotas de dados exigem `Authorization: Bearer <token>`, aceitam
-`periodo=diario|semanal|mensal` (janelas móveis de 1, 7 e 30 dias) e
-`data=AAAA-MM-DD` opcional (padrão: último dia com registros).
+As rotas de dados exigem `Authorization: Bearer <token>` e recebem o período de
+uma de duas formas:
+
+- `periodo=diario|semanal|quinzenal|mensal` (janelas móveis de 1, 7, 15 e 30 dias)
+  e `data=AAAA-MM-DD` opcional (padrão: último dia com registros);
+- `inicio=AAAA-MM-DD&fim=AAAA-MM-DD` para um intervalo escolhido no calendário
+  (até 366 dias). O `periodo` pode ser omitido ou vir como `personalizado`.
+
+O "período anterior" usado nas comparações tem o mesmo número de dias, logo antes.
 
 | Rota | Retorno |
 | --- | --- |
+| `GET /api/datas` | primeiro e último dia com registros (`{inicio, fim}`), limites do calendário |
 | `GET /api/resumo` | totais do sistema no período e no período anterior |
 | `GET /api/serie` | totais do sistema por dia |
 | `GET /api/linhas` | km e viagens por linha |
@@ -143,9 +150,9 @@ aparecem como anomalias (ex.: 07/09).
 flutter test
 ```
 
-`test/home_page_test.dart` abre todas as abas nos três períodos, em tela de
+`test/home_page_test.dart` abre todas as abas nos quatro períodos, em tela de
 desktop e de celular, usando respostas salvas da API (`test/fixtures/`), e
-falha se algum layout estourar. Também confere as abas de cada perfil e a
-aprovação de uma solicitação. `test/login_page_test.dart` cobre a tela de login
+falha se algum layout estourar. Também confere o intervalo personalizado, as
+abas de cada perfil e a aprovação de uma solicitação. `test/login_page_test.dart` cobre a tela de login
 e o cadastro. Depois de mudar a API, atualize os fixtures
 salvando de novo as respostas de `/api/*`.

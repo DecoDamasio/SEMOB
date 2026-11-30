@@ -108,8 +108,11 @@ class _HomePageState extends State<HomePage> {
       .toList();
 
   int _abaSelecionada = 0;
-  Periodo _periodo = Periodo.semanal;
+  FiltroPeriodo _filtro = const FiltroPeriodo(Periodo.semanal);
   late Future<DadosPainel> _dados;
+
+  /// Primeiro e último dia com dados; buscado ao abrir o calendário pela primeira vez.
+  LimitesDatas? _limitesDatas;
 
   /// Solicitações de acesso aguardando o gestor.
   int _pendentes = 0;
@@ -122,7 +125,52 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _carregar() {
-    _dados = _service.buscarPainel(_periodo);
+    _dados = _service.buscarPainel(_filtro);
+  }
+
+  void _filtrar(FiltroPeriodo filtro) {
+    setState(() {
+      _filtro = filtro;
+      _carregar();
+    });
+  }
+
+  /// Abre o calendário limitado aos dias com dados e aplica o intervalo escolhido.
+  Future<void> _escolherDatas(DadosPainel? dados) async {
+    try {
+      _limitesDatas ??= await _service.buscarLimitesDatas();
+    } on ApiException catch (erro) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(erro.mensagem)));
+      return;
+    }
+    if (!mounted) return;
+    final limites = _limitesDatas!;
+
+    // Começa no intervalo que está na tela, ajustado aos limites do banco.
+    DateTime ajustar(DateTime data) => data.isBefore(limites.inicio)
+        ? limites.inicio
+        : data.isAfter(limites.fim)
+            ? limites.fim
+            : data;
+    final inicioAtual = _filtro.inicio ?? dados?.resumo.inicio ?? limites.fim;
+    final fimAtual = _filtro.fim ?? dados?.resumo.fim ?? limites.fim;
+
+    final escolhido = await showDateRangePicker(
+      context: context,
+      firstDate: limites.inicio,
+      lastDate: limites.fim,
+      initialDateRange: DateTimeRange(start: ajustar(inicioAtual), end: ajustar(fimAtual)),
+      // Só calendário: a digitação usaria o formato americano (mm/dd/aaaa).
+      initialEntryMode: DatePickerEntryMode.calendarOnly,
+      helpText: 'Escolha o período',
+      saveText: 'Aplicar',
+      cancelText: 'Cancelar',
+      confirmText: 'Aplicar',
+    );
+    if (escolhido == null) return;
+
+    _filtrar(FiltroPeriodo.intervalo(escolhido.start, escolhido.end));
   }
 
   Future<void> _contarPendentes() async {
@@ -220,13 +268,9 @@ class _HomePageState extends State<HomePage> {
         ),
         if (usaPeriodo)
           SeletorPeriodo(
-            selecionado: _periodo,
-            onSelecionar: (periodo) {
-              setState(() {
-                _periodo = periodo;
-                _carregar();
-              });
-            },
+            selecionado: _filtro,
+            onSelecionar: (periodo) => _filtrar(FiltroPeriodo(periodo)),
+            onPersonalizar: () => _escolherDatas(dados),
           ),
       ],
     );

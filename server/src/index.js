@@ -5,11 +5,14 @@ import { detectarAnomalias } from './anomalias.js';
 import { configurarContasDemo, exigirLogin, rotasAuth, rotasUsuarios } from './auth.js';
 import { conectar, diasLinha, diasSistema, falhasViagem } from './db.js';
 import {
+  contarDias,
   DIAS_POR_PERIODO,
   formatarData,
   janela,
   janelaAnterior,
+  MAXIMO_DIAS_PERSONALIZADO,
   parseData,
+  PERSONALIZADO,
 } from './periodos.js';
 
 // Os relatórios não trazem receita: ela é estimada como pagantes x tarifa.
@@ -86,11 +89,46 @@ async function totais(intervalo) {
   return indicadores(resultado);
 }
 
-// Lê ?periodo= e ?data= da query. Sem data, usa o último dia com registros.
+const SEM_REGISTROS = 'Nenhum registro no banco. Rode "npm run importar" na pasta server.';
+
+// Intervalo escolhido no calendário: ?inicio=AAAA-MM-DD&fim=AAAA-MM-DD.
+function lerIntervalo(req, res) {
+  const erro = (mensagem) => {
+    res.status(400).json({ erro: mensagem });
+    return null;
+  };
+
+  if ((req.query.periodo ?? PERSONALIZADO) !== PERSONALIZADO || req.query.data) {
+    return erro('Use ?inicio= e ?fim= sem ?periodo= nem ?data=.');
+  }
+  if (!req.query.inicio || !req.query.fim) {
+    return erro('Informe ?inicio= e ?fim= no formato AAAA-MM-DD.');
+  }
+
+  const inicio = parseData(req.query.inicio);
+  const fim = parseData(req.query.fim);
+  if (!inicio || !fim) return erro('Data inválida. Use o formato AAAA-MM-DD.');
+  if (inicio > fim) return erro('A data de início deve ser anterior ou igual à data de fim.');
+  if (contarDias({ inicio, fim }) > MAXIMO_DIAS_PERSONALIZADO) {
+    return erro(`O intervalo pode ter no máximo ${MAXIMO_DIAS_PERSONALIZADO} dias.`);
+  }
+
+  return { periodo: PERSONALIZADO, inicio, fim };
+}
+
+// Lê o período da query e devolve { periodo, inicio, fim }.
+// Ou ?periodo= (com ?data= opcional; sem data, usa o último dia com registros),
+// ou ?inicio= e ?fim= para um intervalo personalizado.
 async function lerParametros(req, res) {
+  if (req.query.inicio || req.query.fim || req.query.periodo === PERSONALIZADO) {
+    return lerIntervalo(req, res);
+  }
+
   const periodo = req.query.periodo ?? 'diario';
   if (!(periodo in DIAS_POR_PERIODO)) {
-    res.status(400).json({ erro: `Período inválido. Use: ${Object.keys(DIAS_POR_PERIODO).join(', ')}` });
+    res.status(400).json({
+      erro: `Período inválido. Use: ${Object.keys(DIAS_POR_PERIODO).join(', ')} (ou ?inicio= e ?fim=)`,
+    });
     return null;
   }
 
@@ -104,13 +142,13 @@ async function lerParametros(req, res) {
   } else {
     const ultimo = await diasSistema().find().sort({ data: -1 }).limit(1).next();
     if (!ultimo) {
-      res.status(404).json({ erro: 'Nenhum registro no banco. Rode "npm run importar" na pasta server.' });
+      res.status(404).json({ erro: SEM_REGISTROS });
       return null;
     }
     fim = ultimo.data;
   }
 
-  return { periodo, fim };
+  return { periodo, ...janela(periodo, fim) };
 }
 
 app.get('/api/health', (req, res) => {
@@ -142,12 +180,22 @@ app.get('/api/destaques', async (req, res) => {
 // Daqui em diante, todas as rotas /api exigem login.
 app.use('/api', exigirLogin);
 
+// Primeiro e último dia com registros: limitam o calendário do intervalo personalizado.
+app.get('/api/datas', async (req, res) => {
+  const [limites] = await diasSistema()
+    .aggregate([{ $group: { _id: null, inicio: { $min: '$data' }, fim: { $max: '$data' } } }])
+    .toArray();
+  if (!limites) return res.status(404).json({ erro: SEM_REGISTROS });
+
+  res.json({ inicio: formatarData(limites.inicio), fim: formatarData(limites.fim) });
+});
+
 app.get('/api/resumo', async (req, res) => {
   const parametros = await lerParametros(req, res);
   if (!parametros) return;
 
-  const atual = janela(parametros.periodo, parametros.fim);
-  const anterior = janelaAnterior(parametros.periodo, parametros.fim);
+  const atual = { inicio: parametros.inicio, fim: parametros.fim };
+  const anterior = janelaAnterior(atual);
 
   res.json({
     periodo: parametros.periodo,
@@ -165,7 +213,7 @@ app.get('/api/serie', async (req, res) => {
 
   const pontos = await diasSistema()
     .aggregate([
-      { $match: filtroJanela(janela(parametros.periodo, parametros.fim)) },
+      { $match: filtroJanela(parametros) },
       { $group: { _id: '$data', ...somaSistema } },
       { $sort: { _id: 1 } },
     ])
@@ -180,7 +228,7 @@ app.get('/api/linhas', async (req, res) => {
 
   const linhas = await diasLinha()
     .aggregate([
-      { $match: filtroJanela(janela(parametros.periodo, parametros.fim)) },
+      { $match: filtroJanela(parametros) },
       {
         $group: {
           _id: '$linha.codigo',
@@ -210,7 +258,7 @@ app.get('/api/falhas', async (req, res) => {
   if (!parametros) return;
 
   const falhas = await falhasViagem()
-    .find(filtroJanela(janela(parametros.periodo, parametros.fim)), { projection: { _id: 0 } })
+    .find(filtroJanela(parametros), { projection: { _id: 0 } })
     .sort({ data: -1, inicioProgramado: 1 })
     .toArray();
 
@@ -221,7 +269,7 @@ app.get('/api/anomalias', async (req, res) => {
   const parametros = await lerParametros(req, res);
   if (!parametros) return;
 
-  const { inicio, fim } = janela(parametros.periodo, parametros.fim);
+  const { inicio, fim } = parametros;
   const ate = { data: { $lte: fim } };
   const anomalias = detectarAnomalias({
     dias: await diasSistema().find(ate).toArray(),
