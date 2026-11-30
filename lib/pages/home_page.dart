@@ -23,11 +23,10 @@ class _Aba {
   final IconData icone;
   final String subtitulo;
 
-  /// Perfis que veem a aba.
+  
   final Set<Perfil> perfis;
 
-  /// Conteúdo a partir dos dados do período. Null nas abas Usuários e
-  /// Atualizar dados, que não dependem do período.
+  
   final Widget Function(DadosPainel dados)? construir;
 
   const _Aba(this.rotulo, this.icone, this.subtitulo, this.perfis, this.construir);
@@ -150,7 +149,7 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  /// Abre o calendário limitado aos dias com dados e aplica o intervalo escolhido.
+  
   Future<void> _escolherDatas(DadosPainel? dados) async {
     try {
       _limitesDatas ??= await _service.buscarLimitesDatas();
@@ -162,7 +161,7 @@ class _HomePageState extends State<HomePage> {
     if (!mounted) return;
     final limites = _limitesDatas!;
 
-    // Começa no intervalo que está na tela, ajustado aos limites do banco.
+    
     DateTime ajustar(DateTime data) => data.isBefore(limites.inicio)
         ? limites.inicio
         : data.isAfter(limites.fim)
@@ -176,7 +175,7 @@ class _HomePageState extends State<HomePage> {
       firstDate: limites.inicio,
       lastDate: limites.fim,
       initialDateRange: DateTimeRange(start: ajustar(inicioAtual), end: ajustar(fimAtual)),
-      // Abre no calendário; o lápis permite digitar as datas (dd/mm/aaaa, app em pt_BR).
+      
       initialEntryMode: DatePickerEntryMode.calendar,
       helpText: 'Escolha o período',
       saveText: 'Aplicar',
@@ -450,7 +449,7 @@ class _FaixaDadosDisponiveis extends StatelessWidget {
               ],
             ),
           ),
-          // Fecha o calendário já com o intervalo inteiro, sem precisar clicar em Aplicar.
+        
           TextButton(
             onPressed: () => Navigator.pop(
               context,

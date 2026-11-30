@@ -4,7 +4,6 @@ import '../models/operacao.dart';
 import '../utils/formatacao.dart';
 import '../widgets/painel.dart';
 
-/// Rótulos do eixo X: dia da semana até 7 pontos, senão dd/MM.
 List<String> rotulosEixo(List<PontoSerie> serie) {
   return serie
       .map(
@@ -22,12 +21,12 @@ List<String> rotulosDica(List<PontoSerie> serie) {
       .toList();
 }
 
-/// Em períodos de um dia os gráficos mostram 7 dias; o subtítulo avisa isso.
+
 String subtituloSerie(DadosPainel dados, String texto) {
   return dados.serieAmpliada ? '$texto · últimos 7 dias' : texto;
 }
 
-/// Os relatórios não têm passageiros de 01 a 14/07/2026.
+
 const semDadosDePassageiros = EstadoVazio(
   icone: Icons.info_outline,
   texto: 'Sem dados de passageiros para este período nos relatórios.',

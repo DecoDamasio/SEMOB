@@ -55,7 +55,7 @@ class ImportacaoService {
     );
   }
 
-  /// Relê todos os relatórios e recria os dados do painel.
+
   Future<ResumoImportacao> atualizarPainel() async {
     final json = await requisitarApi(
       _client,
@@ -65,4 +65,14 @@ class ImportacaoService {
     );
     return ResumoImportacao.fromJson(json as Map<String, dynamic>);
   }
+
+Future<void> excluir(String pasta, String tipo, String nome) async {
+  await requisitarApi(
+    _client,
+    'DELETE',
+    '/api/importacao/arquivos',
+    token: token,
+    query: {'pasta': pasta, 'tipo': tipo, 'nome': nome},
+  );
+}
 }

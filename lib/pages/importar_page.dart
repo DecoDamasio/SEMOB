@@ -15,7 +15,7 @@ final _dataHora = DateFormat('dd/MM/yyyy HH:mm');
 
 enum _Situacao { aguardando, enviando, enviado, falhou }
 
-/// Arquivo escolhido no computador, com a conferência do servidor e a situação do envio.
+
 class _Escolhido {
   final PlatformFile arquivo;
   VerificacaoArquivo? verificacao;
@@ -43,9 +43,10 @@ class ImportarPage extends StatefulWidget {
 }
 
 class _ImportarPageState extends State<ImportarPage> {
+  final _excluindo = <String>{};
   var _escolhidos = <_Escolhido>[];
 
-  /// Mês dos relatórios sem data no nome (Passageiros, Saldos). Começa no mês passado.
+  
   String _mes = chaveMes(DateTime(DateTime.now().year, DateTime.now().month - 1));
 
   bool _verificando = false;
@@ -193,6 +194,43 @@ class _ImportarPageState extends State<ImportarPage> {
     });
     _carregarLista();
   }
+  Future<void> _excluir(PastaRelatorios pasta, String nomeArquivo) async {
+  final confirmou = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Excluir relatório?'),
+      content: Text(
+        '"$nomeArquivo" será removido de ${pasta.titulo} e o painel '
+        'será recalculado sem ele. Essa ação não pode ser desfeita.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          style: FilledButton.styleFrom(backgroundColor: Cores.critico),
+          child: const Text('Excluir'),
+        ),
+      ],
+    ),
+  );
+  if (confirmou != true) return;
+
+  final chave = '${pasta.titulo}/$nomeArquivo';
+  setState(() => _excluindo.add(chave));
+  try {
+    await widget.service.excluir(pasta.pasta, pasta.tipo, nomeArquivo);
+    await widget.service.atualizarPainel();
+    widget.onImportado?.call();
+    await _carregarLista();
+  } catch (e) {
+    _avisarErro('Não foi possível excluir: ${_mensagem(e)}');
+  } finally {
+    if (mounted) setState(() => _excluindo.remove(chave));
+  }
+}
 
   String _mensagem(Object erro) => erro is ApiException ? erro.mensagem : 'Erro: $erro';
 
@@ -587,22 +625,40 @@ class _ImportarPageState extends State<ImportarPage> {
           ),
           child: Text(pasta.titulo, style: Estilos.tituloPainel),
         ),
-        Tabela(
-          larguraMinima: 640,
-          colunas: const [
-            ColunaTabela('Arquivo', flex: 4),
-            ColunaTabela('Conteúdo', flex: 4),
-            ColunaTabela('Atualizado em', flex: 2, alinharDireita: true),
-          ],
-          linhas: [
-            for (final arquivo in pasta.arquivos)
-              [
-                Text(arquivo.nome, overflow: TextOverflow.ellipsis, style: Estilos.celulaDestaque),
-                Text(arquivo.relatorio, overflow: TextOverflow.ellipsis, style: Estilos.celula),
-                Text(_dataHora.format(arquivo.modificadoEm), style: Estilos.celula),
-              ],
-          ],
-        ),
+       Tabela(
+  larguraMinima: 640,
+  colunas: const [
+    ColunaTabela('Arquivo', flex: 4),
+    ColunaTabela('Conteúdo', flex: 4),
+    ColunaTabela('Atualizado em', flex: 2, alinharDireita: true),
+    ColunaTabela('', flex: 1, alinharDireita: true),
+  ],
+  linhas: [
+    for (final arquivo in pasta.arquivos)
+      [
+        Text(arquivo.nome, overflow: TextOverflow.ellipsis, style: Estilos.celulaDestaque),
+        Text(arquivo.relatorio, overflow: TextOverflow.ellipsis, style: Estilos.celula),
+        Text(_dataHora.format(arquivo.modificadoEm), style: Estilos.celula),
+        _excluindo.contains('${pasta.titulo}/${arquivo.nome}')
+            ? const Align(
+                alignment: Alignment.centerRight,
+                child: SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              )
+            : Align(
+                alignment: Alignment.centerRight,
+                child: IconButton(
+                  tooltip: 'Excluir',
+                  icon: const Icon(Icons.delete_outline, size: 18, color: Cores.critico),
+                  onPressed: _enviando ? null : () => _excluir(pasta, arquivo.nome),
+                ),
+              ),
+      ],
+  ],
+),
       ],
     );
   }

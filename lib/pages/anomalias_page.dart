@@ -22,7 +22,6 @@ class AnomaliasPage extends StatelessWidget {
     final anomalias = dados.anomalias;
     final criticas =
         anomalias.where((a) => a.severidade == Severidade.critico).length;
-    // Linhas em que houve viagem com falha (o cartão fala de falhas, não de anomalias).
     final linhasComFalha =
         dados.falhas.map((f) => f.codigoLinha).toSet().length;
 
