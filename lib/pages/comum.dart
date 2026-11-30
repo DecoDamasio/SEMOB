@@ -22,9 +22,9 @@ List<String> rotulosDica(List<PontoSerie> serie) {
       .toList();
 }
 
-/// No período diário os gráficos mostram 7 dias; o subtítulo avisa isso.
+/// Em períodos de um dia os gráficos mostram 7 dias; o subtítulo avisa isso.
 String subtituloSerie(DadosPainel dados, String texto) {
-  return dados.periodo == Periodo.diario ? '$texto · últimos 7 dias' : texto;
+  return dados.serieAmpliada ? '$texto · últimos 7 dias' : texto;
 }
 
 /// Os relatórios não têm passageiros de 01 a 14/07/2026.

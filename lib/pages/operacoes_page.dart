@@ -100,6 +100,7 @@ class OperacoesPage extends StatelessWidget {
             titulo: 'Viagens por linha',
             subtitulo: 'Viagens realizadas no período',
             child: ListaBarras(
+              rotuloAoLado: true,
               itens: dados.linhas
                   .map(
                     (linha) => ItemBarra(

@@ -22,11 +22,9 @@ class AnomaliasPage extends StatelessWidget {
     final anomalias = dados.anomalias;
     final criticas =
         anomalias.where((a) => a.severidade == Severidade.critico).length;
-    final linhasAfetadas = anomalias
-        .map((a) => a.codigoLinha)
-        .whereType<String>()
-        .toSet()
-        .length;
+    // Linhas em que houve viagem com falha (o cartão fala de falhas, não de anomalias).
+    final linhasComFalha =
+        dados.falhas.map((f) => f.codigoLinha).toSet().length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -58,7 +56,11 @@ class AnomaliasPage extends StatelessWidget {
               titulo: 'Viagens com falha',
               valor: formatarNumero(dados.falhas.length),
               icone: Icons.alt_route,
-              descricao: '$linhasAfetadas linha(s) com anomalia',
+              descricao: switch (linhasComFalha) {
+                0 => 'nenhuma no período',
+                1 => 'em 1 linha',
+                _ => 'em $linhasComFalha linhas',
+              },
             ),
           ],
         ),

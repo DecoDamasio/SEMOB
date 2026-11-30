@@ -1,12 +1,63 @@
 enum Periodo {
   diario('Diário', 1),
   semanal('Semanal', 7),
-  mensal('Mensal', 30);
+  quinzenal('Quinzenal', 15),
+  mensal('Mensal', 30),
+
+  /// Intervalo escolhido no calendário; o número de dias vem das datas.
+  personalizado('Personalizado', null);
 
   final String rotulo;
-  final int dias;
+  final int? dias;
 
   const Periodo(this.rotulo, this.dias);
+
+  /// Períodos que viram botões no seletor (todos menos o personalizado).
+  static List<Periodo> get prontos =>
+      values.where((periodo) => periodo != personalizado).toList();
+}
+
+/// O que está selecionado no painel: um período pronto ou um intervalo de datas.
+class FiltroPeriodo {
+  final Periodo periodo;
+
+  /// Preenchidos só no período personalizado.
+  final DateTime? inicio;
+  final DateTime? fim;
+
+  const FiltroPeriodo(this.periodo)
+      : assert(periodo != Periodo.personalizado),
+        inicio = null,
+        fim = null;
+
+  const FiltroPeriodo.intervalo(DateTime this.inicio, DateTime this.fim)
+      : periodo = Periodo.personalizado;
+
+  bool get personalizado => periodo == Periodo.personalizado;
+
+  /// Parâmetros da query nas rotas de dados da API.
+  Map<String, String> get query => {
+        'periodo': periodo.name,
+        if (inicio != null) 'inicio': _dataIso(inicio!),
+        if (fim != null) 'fim': _dataIso(fim!),
+      };
+
+  static String _dataIso(DateTime data) => data.toIso8601String().substring(0, 10);
+}
+
+/// Primeiro e último dia com registros no banco.
+class LimitesDatas {
+  final DateTime inicio;
+  final DateTime fim;
+
+  const LimitesDatas({required this.inicio, required this.fim});
+
+  factory LimitesDatas.fromJson(Map<String, dynamic> json) {
+    return LimitesDatas(
+      inicio: DateTime.parse(json['inicio'] as String),
+      fim: DateTime.parse(json['fim'] as String),
+    );
+  }
 }
 
 class Turno {
@@ -303,7 +354,7 @@ class DadosPainel {
   final List<Anomalia> anomalias;
   final List<FalhaViagem> falhas;
 
-  /// No período diário a série cobre os últimos 7 dias, para dar contexto.
+  /// Em períodos de um dia a série cobre os últimos 7 dias, para dar contexto.
   final List<PontoSerie> serie;
   final List<Anomalia> anomaliasDaSerie;
 
@@ -327,6 +378,9 @@ class DadosPainel {
     }
     return null;
   }
+
+  /// O período tem um dia só e a série foi ampliada para 7 dias.
+  bool get serieAmpliada => resumo.inicio == resumo.fim;
 
   /// Dias da série que têm dados de passageiros.
   List<PontoSerie> get serieComPassageiros =>

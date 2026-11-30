@@ -151,8 +151,8 @@ class _UsuariosPageState extends State<UsuariosPage> {
                   texto: pendentes.length == 1
                       ? '1 pendente'
                       : '${pendentes.length} pendentes',
-                  cor: const Color(0xFF8A4B00),
-                  fundo: const Color(0xFFFCE8BF),
+                  cor: Cores.alertaTexto,
+                  fundo: Cores.alertaSelo,
                 ),
           child: pendentes.isEmpty
               ? const EstadoVazio(
@@ -254,7 +254,7 @@ class _UsuariosPageState extends State<UsuariosPage> {
                   ),
           style: OutlinedButton.styleFrom(
             foregroundColor: Cores.critico,
-            side: const BorderSide(color: Color(0xFFF5C2C2)),
+            side: const BorderSide(color: Cores.criticoBorda),
             minimumSize: const Size(0, 40),
           ),
           child: const Text('Recusar'),
@@ -311,21 +311,28 @@ class _UsuariosPageState extends State<UsuariosPage> {
     if (propria) {
       acao = const Text('Você', style: Estilos.subtituloPainel);
     } else if (ativo) {
-      acao = TextButton(
-        onPressed: ocupado ? null : () => _confirmarRevogacao(usuario),
-        style: TextButton.styleFrom(foregroundColor: Cores.critico),
-        child: const Text('Revogar acesso'),
+      acao = _botaoAcao(
+        TextButton(
+          onPressed: ocupado ? null : () => _confirmarRevogacao(usuario),
+          style: _estiloAcao.merge(
+            TextButton.styleFrom(foregroundColor: Cores.critico),
+          ),
+          child: const Text('Revogar acesso'),
+        ),
       );
     } else {
-      acao = TextButton(
-        onPressed: ocupado
-            ? null
-            : () => _alterar(
-                  usuario,
-                  StatusUsuario.aprovado,
-                  mensagem: 'Acesso de ${usuario.nome} liberado.',
-                ),
-        child: const Text('Liberar acesso'),
+      acao = _botaoAcao(
+        TextButton(
+          onPressed: ocupado
+              ? null
+              : () => _alterar(
+                    usuario,
+                    StatusUsuario.aprovado,
+                    mensagem: 'Acesso de ${usuario.nome} liberado.',
+                  ),
+          style: _estiloAcao,
+          child: const Text('Liberar acesso'),
+        ),
       );
     }
 
@@ -338,6 +345,19 @@ class _UsuariosPageState extends State<UsuariosPage> {
     ];
   }
 
+  static final _estiloAcao = TextButton.styleFrom(
+    padding: const EdgeInsets.symmetric(horizontal: Espaco.sm),
+  );
+
+  /// Desloca o botão pela própria margem interna: o texto fica alinhado à
+  /// borda da coluna, como o "Você", e o realce do mouse usa a margem da tabela.
+  Widget _botaoAcao(Widget botao) {
+    return Transform.translate(
+      offset: const Offset(Espaco.sm, 0),
+      child: botao,
+    );
+  }
+
   Widget _mensagemErro() {
     final erro = _erro;
 
@@ -346,7 +366,7 @@ class _UsuariosPageState extends State<UsuariosPage> {
       decoration: BoxDecoration(
         color: Cores.criticoFundo,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFF5C2C2)),
+        border: Border.all(color: Cores.criticoBorda),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -43,18 +43,16 @@ class Tabela extends StatelessWidget {
               children: [
                 Container(
                   height: 40,
-                  color: Cores.cabecalhoTabela,
+                  decoration: const BoxDecoration(
+                    color: Cores.cabecalhoTabela,
+                    border: Border(top: BorderSide(color: Cores.grade)),
+                  ),
                   child: _linha(
                     colunas
                         .map(
                           (coluna) => Text(
-                            coluna.titulo.toUpperCase(),
-                            style: const TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.4,
-                              color: Cores.textoSecundario,
-                            ),
+                            coluna.titulo,
+                            style: Estilos.cabecalhoTabela,
                           ),
                         )
                         .toList(),

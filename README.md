@@ -52,6 +52,8 @@ O app abre na tela de login. As contas ficam na coleção `usuarios` do MongoDB
 | Equipe de Operações | Visão geral, Operações, Anomalias |
 | Equipe Financeira | Visão geral, Passagens, Finanças |
 
+Todos os perfis veem também a aba **Atualizar dados** (envio de relatórios, ver [Dados](#dados)).
+
 - **Criar conta** envia uma solicitação pendente. A pessoa só entra depois que um
   gestor aprova na aba Usuários, onde também pode trocar o perfil pedido.
 - As rotas de dados exigem login. A divisão por abas é feita no app; só a gestão
@@ -73,9 +75,15 @@ A pasta `dados/` tem os relatórios do **Smart Report** (Smart Data) enviados pe
 SEMOB, salvos como HTML pelo navegador, organizados por mês (`Julho_2026/Mensal`,
 `Agosto_2026/Quinzenal`, ...). Cobrem de 01/07 a 14/09/2026.
 
-Para incluir relatórios novos, coloque-os em `dados/<Mês>_<Ano>/<Mensal|Quinzenal>/`
-e rode `npm run importar` na pasta `server`. O importador relê tudo e recria as
-coleções; dias repetidos entre mensal e quinzenal são mesclados.
+Para incluir relatórios novos, use a aba **Atualizar dados** do app: escolha os
+arquivos `.html`, confira o mês e clique em "Enviar e atualizar painel". A API salva
+cada arquivo em `dados/<Mês>_<Ano>/<Mensal|Quinzenal>/` (o mês vem do `AAAAMM` do nome;
+`Passageiros*` e `Saldos*` usam o mês escolhido na tela, conferido com o conteúdo) e roda
+o importador. Um arquivo com o mesmo nome no mesmo mês é substituído.
+
+Sem o app, dá para copiar os arquivos para essas pastas e rodar `npm run importar`
+na pasta `server`. Nos dois casos o importador relê tudo e recria as coleções; dias
+repetidos entre mensal e quinzenal são mesclados.
 
 | Relatório | Vai para | Conteúdo |
 | --- | --- | --- |
@@ -112,17 +120,33 @@ Rotas públicas e de conta:
 | `GET /api/usuarios` | contas e solicitações (só gestor) |
 | `PATCH /api/usuarios/:id` | `{status: aprovado\|recusado, perfil?}` (só gestor) |
 
-As rotas de dados exigem `Authorization: Bearer <token>`, aceitam
-`periodo=diario|semanal|mensal` (janelas móveis de 1, 7 e 30 dias) e
-`data=AAAA-MM-DD` opcional (padrão: último dia com registros).
+As rotas de dados exigem `Authorization: Bearer <token>` e recebem o período de
+uma de duas formas:
+
+- `periodo=diario|semanal|quinzenal|mensal` (janelas móveis de 1, 7, 15 e 30 dias)
+  e `data=AAAA-MM-DD` opcional (padrão: último dia com registros);
+- `inicio=AAAA-MM-DD&fim=AAAA-MM-DD` para um intervalo escolhido no calendário
+  (até 366 dias). O `periodo` pode ser omitido ou vir como `personalizado`.
+
+O "período anterior" usado nas comparações tem o mesmo número de dias, logo antes.
 
 | Rota | Retorno |
 | --- | --- |
+| `GET /api/datas` | primeiro e último dia com registros (`{inicio, fim}`), limites do calendário |
 | `GET /api/resumo` | totais do sistema no período e no período anterior |
 | `GET /api/serie` | totais do sistema por dia |
 | `GET /api/linhas` | km e viagens por linha |
 | `GET /api/falhas` | viagens não realizadas, não iniciadas ou não terminadas |
 | `GET /api/anomalias` | desvios detectados (ver `server/src/anomalias.js`) |
+
+Envio de relatórios (qualquer perfil logado; `server/src/importacao/rotas.js`):
+
+| Rota | Retorno |
+| --- | --- |
+| `GET /api/importacao/arquivos` | relatórios já carregados, por pasta de mês e tipo |
+| `POST /api/importacao/verificar` | `{arquivos: [nomes], mes?: AAAA-MM}` → destino ou erro de cada nome |
+| `PUT /api/importacao/arquivos?nome=&mes=` | grava um arquivo (corpo: o HTML cru, até 30 MB) |
+| `POST /api/importacao/atualizar` | roda o importador e devolve o resumo (dias, datas, arquivos por tipo) |
 
 ## Detecção de anomalias
 
@@ -143,9 +167,9 @@ aparecem como anomalias (ex.: 07/09).
 flutter test
 ```
 
-`test/home_page_test.dart` abre todas as abas nos três períodos, em tela de
+`test/home_page_test.dart` abre todas as abas nos quatro períodos, em tela de
 desktop e de celular, usando respostas salvas da API (`test/fixtures/`), e
-falha se algum layout estourar. Também confere as abas de cada perfil e a
-aprovação de uma solicitação. `test/login_page_test.dart` cobre a tela de login
+falha se algum layout estourar. Também confere o intervalo personalizado, as
+abas de cada perfil e a aprovação de uma solicitação. `test/login_page_test.dart` cobre a tela de login
 e o cadastro. Depois de mudar a API, atualize os fixtures
 salvando de novo as respostas de `/api/*`.

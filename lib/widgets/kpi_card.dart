@@ -31,8 +31,11 @@ class KpiCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Celular (duas colunas de cartões): sem ícone, para o rótulo caber.
+    final estreito = MediaQuery.sizeOf(context).width < 480;
+
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(estreito ? Espaco.lg : 20),
       decoration: decoracaoCartao,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -40,31 +43,29 @@ class KpiCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Text(
-                  titulo.toUpperCase(),
-                  style: Estilos.rotuloKpi,
+              Expanded(child: Text(titulo, style: Estilos.rotuloKpi)),
+              if (!estreito) ...[
+                const SizedBox(width: Espaco.sm),
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: corIcone.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(Raio.controle),
+                  ),
+                  child: Icon(icone, size: 18, color: corIcone),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: corIcone.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(icone, size: 18, color: corIcone),
-              ),
+              ],
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: Espaco.md),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(valor, style: Estilos.valorKpi),
+            // maxLines: 1 também no cálculo da altura (senão "63.081 km" conta como duas linhas).
+            child: Text(valor, maxLines: 1, softWrap: false, style: Estilos.valorKpi),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: Espaco.sm),
           _rodape(),
         ],
       ),
@@ -75,46 +76,57 @@ class KpiCard extends StatelessWidget {
     if (variacao == null) {
       return Text(
         descricao ?? 'sem dados do período anterior',
-        style: const TextStyle(fontSize: 11.5, color: Cores.textoMudo),
+        style: Estilos.rodapeKpi,
       );
     }
 
-    final subiu = variacao! >= 0;
-    final cor = subiu ? Cores.sucesso : Cores.critico;
     final texto = variacaoEmPontos
         ? '${formatarDecimal((variacao! * 100).abs())} p.p.'
         : formatarPercentual(variacao!.abs());
 
-    return Row(
+    // Variação que arredonda para zero ("0,0%") aparece neutra, sem seta de queda.
+    final estavel = (variacao! * 100).abs() < 0.05;
+    final subiu = variacao! >= 0;
+    final cor = estavel
+        ? Cores.textoSecundario
+        : subiu
+            ? Cores.sucesso
+            : Cores.critico;
+    final icone = estavel
+        ? Icons.east
+        : subiu
+            ? Icons.north_east
+            : Icons.south_east;
+
+    // Wrap: em cartões estreitos o "vs. período anterior" desce para a linha de baixo.
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: Espaco.xs,
       children: [
-        Icon(
-          subiu ? Icons.north_east : Icons.south_east,
-          size: 13,
-          color: cor,
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icone, size: 14, color: cor),
+            const SizedBox(width: 2),
+            Text(
+              texto,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: cor,
+                fontFeatures: algarismosTabulares,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 3),
-        Text(
-          texto,
-          style: TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w700,
-            color: cor,
-          ),
-        ),
-        const SizedBox(width: 4),
-        const Flexible(
-          child: Text(
-            'vs. período anterior',
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 11.5, color: Cores.textoMudo),
-          ),
-        ),
+        const Text('vs. período anterior', style: Estilos.rodapeKpi),
       ],
     );
   }
 }
 
 /// Distribui os cards em colunas iguais conforme a largura disponível.
+/// Cards da mesma linha ficam com a mesma altura.
 class GradeKpis extends StatelessWidget {
   final List<Widget> cards;
 
@@ -122,7 +134,7 @@ class GradeKpis extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const espaco = 16.0;
+    const espaco = Espaco.lg;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -130,31 +142,54 @@ class GradeKpis extends StatelessWidget {
         final colunas = largura >= 1000
             ? cards.length
             : largura >= 640
-                ? (cards.length / 2).ceil()
-                : 1;
-        final larguraCard = (largura - espaco * (colunas - 1)) / colunas;
+            ? (cards.length / 2).ceil()
+            : largura >= 340
+            ? 2
+            : 1;
+        final espacoLinha = largura < 640 ? Espaco.md : espaco;
 
-        return Wrap(
-          spacing: espaco,
-          runSpacing: espaco,
-          children: cards
-              .map((card) => SizedBox(width: larguraCard, child: card))
-              .toList(),
+        final linhas = <Widget>[];
+        for (var i = 0; i < cards.length; i += colunas) {
+          final daLinha = cards.sublist(
+            i,
+            (i + colunas).clamp(0, cards.length),
+          );
+          linhas.add(
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // A última linha, se incompleta, divide a largura entre os cards que sobram.
+                  for (var j = 0; j < daLinha.length; j++) ...[
+                    if (j > 0) SizedBox(width: espacoLinha),
+                    Expanded(child: daLinha[j]),
+                  ],
+                ],
+              ),
+            ),
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < linhas.length; i++) ...[
+              if (i > 0) SizedBox(height: espacoLinha),
+              linhas[i],
+            ],
+          ],
         );
       },
     );
   }
 }
 
+/// Cartão branco padrão: borda fina e uma sombra quase imperceptível.
 final decoracaoCartao = BoxDecoration(
-  color: Colors.white,
-  borderRadius: BorderRadius.circular(12),
+  color: Cores.superficie,
+  borderRadius: BorderRadius.circular(Raio.cartao),
   border: Border.all(color: Cores.borda),
   boxShadow: const [
-    BoxShadow(
-      color: Color(0x0A0F1F33),
-      blurRadius: 8,
-      offset: Offset(0, 2),
-    ),
+    BoxShadow(color: Color(0x080F1F33), blurRadius: 6, offset: Offset(0, 1)),
   ],
 );

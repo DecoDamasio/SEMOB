@@ -33,7 +33,7 @@ class GraficoBarrasEmpilhadas extends StatelessWidget {
     final intervalo = maiorTotal <= 4 ? 1.0 : (maiorTotal / 4).ceilToDouble();
     final maxY = max(4.0, intervalo * 4);
     final passoRotulo = (pontos / 10).ceil();
-    final larguraBarra = pontos > 15 ? 10.0 : 28.0;
+    final larguraBarra = pontos > 15 ? 10.0 : 24.0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -48,15 +48,11 @@ class GraficoBarrasEmpilhadas extends StatelessWidget {
             BarChartData(
               maxY: maxY,
               alignment: BarChartAlignment.spaceAround,
-              borderData: FlBorderData(show: false),
+              borderData: linhaDeBase,
               gridData: FlGridData(
                 drawVerticalLine: false,
                 horizontalInterval: intervalo,
-                getDrawingHorizontalLine: (_) => const FlLine(
-                  color: Cores.grade,
-                  strokeWidth: 1,
-                  dashArray: [4, 4],
-                ),
+                getDrawingHorizontalLine: (_) => linhaDeGrade,
               ),
               titlesData: FlTitlesData(
                 topTitles: const AxisTitles(),
@@ -124,7 +120,15 @@ class GraficoBarrasEmpilhadas extends StatelessWidget {
                 for (final camada in camadas) {
                   final valor = camada.valores[i];
                   if (valor > 0) {
-                    pilha.add(BarChartRodStackItem(base, base + valor, camada.cor));
+                    // Contorno branco fino: separa as camadas empilhadas.
+                    pilha.add(
+                      BarChartRodStackItem(
+                        base,
+                        base + valor,
+                        camada.cor,
+                        borderSide: const BorderSide(color: Colors.white, width: 1),
+                      ),
+                    );
                     base += valor;
                   }
                 }

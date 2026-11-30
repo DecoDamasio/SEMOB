@@ -4,6 +4,7 @@ import '../models/operacao.dart';
 import '../models/usuario.dart';
 import '../services/api.dart';
 import '../services/auth_service.dart';
+import '../services/importacao_service.dart';
 import '../services/operacao_service.dart';
 import '../theme/tema.dart';
 import '../utils/formatacao.dart';
@@ -11,6 +12,7 @@ import '../widgets/app_header.dart';
 import '../widgets/seletor_periodo.dart';
 import 'anomalias_page.dart';
 import 'financas_page.dart';
+import 'importar_page.dart';
 import 'operacoes_page.dart';
 import 'passagens_page.dart';
 import 'usuarios_page.dart';
@@ -24,8 +26,8 @@ class _Aba {
   /// Perfis que veem a aba.
   final Set<Perfil> perfis;
 
-  /// Conteúdo a partir dos dados do período. Null na aba Usuários,
-  /// que não depende do período.
+  /// Conteúdo a partir dos dados do período. Null nas abas Usuários e
+  /// Atualizar dados, que não dependem do período.
   final Widget Function(DadosPainel dados)? construir;
 
   const _Aba(this.rotulo, this.icone, this.subtitulo, this.perfis, this.construir);
@@ -78,13 +80,23 @@ final _abas = [
     {Perfil.gestor},
     null,
   ),
+  const _Aba(
+    _atualizarDados,
+    Icons.upload_file_outlined,
+    'Envie os relatórios do Smart Report para atualizar o painel',
+    _todos,
+    null,
+  ),
 ];
+
+const _atualizarDados = 'Atualizar dados';
 
 class HomePage extends StatefulWidget {
   final Sessao sessao;
   final VoidCallback onSair;
   final OperacaoService? service;
   final AuthService? auth;
+  final ImportacaoService? importacao;
 
   const HomePage({
     super.key,
@@ -92,6 +104,7 @@ class HomePage extends StatefulWidget {
     required this.onSair,
     this.service,
     this.auth,
+    this.importacao,
   });
 
   @override
@@ -102,14 +115,19 @@ class _HomePageState extends State<HomePage> {
   late final OperacaoService _service =
       widget.service ?? OperacaoService(token: widget.sessao.token);
   late final AuthService _auth = widget.auth ?? AuthService();
+  late final ImportacaoService _importacao =
+      widget.importacao ?? ImportacaoService(token: widget.sessao.token);
 
   late final List<_Aba> _abasDoPerfil = _abas
       .where((aba) => aba.perfis.contains(widget.sessao.usuario.perfil))
       .toList();
 
   int _abaSelecionada = 0;
-  Periodo _periodo = Periodo.semanal;
+  FiltroPeriodo _filtro = const FiltroPeriodo(Periodo.semanal);
   late Future<DadosPainel> _dados;
+
+  /// Primeiro e último dia com dados; buscado ao abrir o calendário pela primeira vez.
+  LimitesDatas? _limitesDatas;
 
   /// Solicitações de acesso aguardando o gestor.
   int _pendentes = 0;
@@ -122,7 +140,61 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _carregar() {
-    _dados = _service.buscarPainel(_periodo);
+    _dados = _service.buscarPainel(_filtro);
+  }
+
+  void _filtrar(FiltroPeriodo filtro) {
+    setState(() {
+      _filtro = filtro;
+      _carregar();
+    });
+  }
+
+  /// Abre o calendário limitado aos dias com dados e aplica o intervalo escolhido.
+  Future<void> _escolherDatas(DadosPainel? dados) async {
+    try {
+      _limitesDatas ??= await _service.buscarLimitesDatas();
+    } on ApiException catch (erro) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(erro.mensagem)));
+      return;
+    }
+    if (!mounted) return;
+    final limites = _limitesDatas!;
+
+    // Começa no intervalo que está na tela, ajustado aos limites do banco.
+    DateTime ajustar(DateTime data) => data.isBefore(limites.inicio)
+        ? limites.inicio
+        : data.isAfter(limites.fim)
+            ? limites.fim
+            : data;
+    final inicioAtual = _filtro.inicio ?? dados?.resumo.inicio ?? limites.fim;
+    final fimAtual = _filtro.fim ?? dados?.resumo.fim ?? limites.fim;
+
+    final escolhido = await showDateRangePicker(
+      context: context,
+      firstDate: limites.inicio,
+      lastDate: limites.fim,
+      initialDateRange: DateTimeRange(start: ajustar(inicioAtual), end: ajustar(fimAtual)),
+      // Abre no calendário; o lápis permite digitar as datas (dd/mm/aaaa, app em pt_BR).
+      initialEntryMode: DatePickerEntryMode.calendar,
+      helpText: 'Escolha o período',
+      saveText: 'Aplicar',
+      cancelText: 'Cancelar',
+      confirmText: 'Aplicar',
+      builder: (context, calendario) => _JanelaCalendario(limites: limites, calendario: calendario!),
+    );
+    if (escolhido == null) return;
+
+    _filtrar(FiltroPeriodo.intervalo(escolhido.start, escolhido.end));
+  }
+
+  /// Relatórios novos foram importados: busca o painel de novo e esquece os limites do calendário.
+  void _dadosAtualizados() {
+    setState(() {
+      _limitesDatas = null;
+      _carregar();
+    });
   }
 
   Future<void> _contarPendentes() async {
@@ -140,6 +212,7 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     final aba = _abasDoPerfil[_abaSelecionada];
+    final margem = Espaco.margemPagina(MediaQuery.sizeOf(context).width);
 
     return Scaffold(
       backgroundColor: Cores.fundo,
@@ -154,7 +227,7 @@ class _HomePageState extends State<HomePage> {
                     AbaMenu(
                       a.rotulo,
                       a.icone,
-                      contador: a.construir == null ? _pendentes : 0,
+                      contador: a.rotulo == 'Usuários' ? _pendentes : 0,
                     ),
                 ],
                 abaSelecionada: _abaSelecionada,
@@ -172,14 +245,14 @@ class _HomePageState extends State<HomePage> {
                 child: SingleChildScrollView(
                   child: Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1240),
+                      constraints: const BoxConstraints(maxWidth: larguraMaximaConteudo),
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+                        padding: EdgeInsets.fromLTRB(margem, Espaco.xl, margem, Espaco.xxl),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             _cabecalho(aba, snapshot.data),
-                            const SizedBox(height: 20),
+                            const SizedBox(height: Espaco.xl),
                             _conteudo(aba, snapshot),
                           ],
                         ),
@@ -207,8 +280,8 @@ class _HomePageState extends State<HomePage> {
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
-      runSpacing: 12,
-      spacing: 20,
+      runSpacing: Espaco.lg,
+      spacing: Espaco.xl,
       children: [
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -220,13 +293,9 @@ class _HomePageState extends State<HomePage> {
         ),
         if (usaPeriodo)
           SeletorPeriodo(
-            selecionado: _periodo,
-            onSelecionar: (periodo) {
-              setState(() {
-                _periodo = periodo;
-                _carregar();
-              });
-            },
+            selecionado: _filtro,
+            onSelecionar: (periodo) => _filtrar(FiltroPeriodo(periodo)),
+            onPersonalizar: () => _escolherDatas(dados),
           ),
       ],
     );
@@ -234,6 +303,9 @@ class _HomePageState extends State<HomePage> {
 
   Widget _conteudo(_Aba aba, AsyncSnapshot<DadosPainel> snapshot) {
     final construir = aba.construir;
+    if (aba.rotulo == _atualizarDados) {
+      return ImportarPage(service: _importacao, onImportado: _dadosAtualizados);
+    }
     if (construir == null) {
       return UsuariosPage(
         auth: _auth,
@@ -249,8 +321,20 @@ class _HomePageState extends State<HomePage> {
     // Enquanto recarrega outro período, mantém os dados anteriores na tela.
     if (!snapshot.hasData) {
       return const Padding(
-        padding: EdgeInsets.all(60),
-        child: Center(child: CircularProgressIndicator()),
+        padding: EdgeInsets.symmetric(vertical: 64),
+        child: Center(
+          child: Column(
+            children: [
+              SizedBox(
+                width: 28,
+                height: 28,
+                child: CircularProgressIndicator(strokeWidth: 3),
+              ),
+              SizedBox(height: Espaco.md),
+              Text('Carregando dados...', style: Estilos.subtituloPagina),
+            ],
+          ),
+        ),
       );
     }
 
@@ -261,11 +345,11 @@ class _HomePageState extends State<HomePage> {
     final sessaoExpirada = erro is ApiException && erro.sessaoExpirada;
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(Espaco.xl),
       decoration: BoxDecoration(
         color: Cores.criticoFundo,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFF5C2C2)),
+        borderRadius: BorderRadius.circular(Raio.cartao),
+        border: Border.all(color: Cores.criticoBorda),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -289,6 +373,90 @@ class _HomePageState extends State<HomePage> {
           OutlinedButton(
             onPressed: sessaoExpirada ? widget.onSair : () => setState(_carregar),
             child: Text(sessaoExpirada ? 'Entrar novamente' : 'Tentar novamente'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Calendário do intervalo personalizado com os limites dos dados no topo.
+/// No computador vira uma janela no centro; no celular ocupa a tela toda.
+class _JanelaCalendario extends StatelessWidget {
+  final LimitesDatas limites;
+  final Widget calendario;
+
+  const _JanelaCalendario({required this.limites, required this.calendario});
+
+  @override
+  Widget build(BuildContext context) {
+    final conteudo = Material(
+      color: Cores.superficie,
+      child: Column(
+        children: [
+          _FaixaDadosDisponiveis(limites: limites),
+          Expanded(child: calendario),
+        ],
+      ),
+    );
+
+    if (MediaQuery.sizeOf(context).width < 600) return conteudo;
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420, maxHeight: 660),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(Raio.cartao),
+          child: conteudo,
+        ),
+      ),
+    );
+  }
+}
+
+class _FaixaDadosDisponiveis extends StatelessWidget {
+  final LimitesDatas limites;
+
+  const _FaixaDadosDisponiveis({required this.limites});
+
+  @override
+  Widget build(BuildContext context) {
+    final dias = limites.fim.difference(limites.inicio).inDays + 1;
+
+    return Container(
+      color: Cores.infoFundo,
+      padding: const EdgeInsets.fromLTRB(Espaco.lg, Espaco.md, Espaco.sm, Espaco.md),
+      child: Row(
+        children: [
+          const Icon(Icons.event_available_outlined, size: 20, color: Cores.info),
+          const SizedBox(width: Espaco.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Dados disponíveis',
+                  style: TextStyle(fontSize: 12, color: Cores.textoSecundario),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${formatarData(limites.inicio)} a ${formatarData(limites.fim)} · $dias dias',
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: Cores.texto,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // Fecha o calendário já com o intervalo inteiro, sem precisar clicar em Aplicar.
+          TextButton(
+            onPressed: () => Navigator.pop(
+              context,
+              DateTimeRange(start: limites.inicio, end: limites.fim),
+            ),
+            child: const Text('Usar tudo'),
           ),
         ],
       ),

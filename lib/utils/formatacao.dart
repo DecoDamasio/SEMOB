@@ -4,6 +4,7 @@ final _numero = NumberFormat.decimalPattern('pt_BR');
 final _moeda = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$', decimalDigits: 0);
 final _moedaCentavos = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
 final _diaMes = DateFormat('dd/MM');
+final _data = DateFormat('dd/MM/yyyy');
 
 const _diasSemana = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 
@@ -33,6 +34,8 @@ String formatarPercentual(num fracao, [int casas = 1]) {
 }
 
 String formatarDiaMes(DateTime data) => _diaMes.format(data);
+
+String formatarData(DateTime data) => _data.format(data);
 
 String formatarDiaSemana(DateTime data) => _diasSemana[data.weekday - 1];
 
