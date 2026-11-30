@@ -6,16 +6,6 @@ import '../services/auth_service.dart';
 import '../theme/tema.dart';
 import '../utils/formatacao.dart';
 
-/// Mostra os perfis de teste. Na versão final rode com
-/// --dart-define=PERFIS_DEMO=false e use PERFIS_DEMO=false no server/.env.
-const mostrarPerfisDemo = bool.fromEnvironment('PERFIS_DEMO', defaultValue: true);
-
-const _senhaDemo = 'semob2026';
-const _emailsDemo = {
-  Perfil.gestor: 'gestor@semob.scs.gov.br',
-  Perfil.operacoes: 'operacoes@semob.scs.gov.br',
-  Perfil.financeiro: 'financeiro@semob.scs.gov.br',
-};
 
 const _textoClaro = Color(0xFFD6E2F2);
 const _textoClaroMudo = Color(0xFFC9D8EC);
@@ -67,14 +57,6 @@ class _LoginPageState extends State<LoginPage> {
       _erro = null;
       _sucesso = null;
       _senhaVisivel = false;
-    });
-  }
-
-  void _preencher(Perfil perfil) {
-    setState(() {
-      _email.text = _emailsDemo[perfil]!;
-      _senha.text = _senhaDemo;
-      _erro = null;
     });
   }
 
@@ -264,39 +246,6 @@ class _LoginPageState extends State<LoginPage> {
 
   List<Widget> _camposEntrar() {
     return [
-      if (mostrarPerfisDemo) ...[
-        const Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          spacing: 12,
-          runSpacing: 4,
-          children: [
-            Text(
-              'Perfis de demonstração',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: Cores.texto,
-              ),
-            ),
-            Text(
-              'Clique para preencher',
-              style: TextStyle(fontSize: 13, color: Cores.textoMudo),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        for (final perfil in Perfil.values) ...[
-          _CartaoPerfil(
-            perfil: perfil,
-            email: _emailsDemo[perfil]!,
-            selecionado: _email.text.trim().toLowerCase() == _emailsDemo[perfil],
-            onTap: _enviando ? null : () => _preencher(perfil),
-          ),
-          const SizedBox(height: 12),
-        ],
-        const _AvisoSenhaDemo(),
-        const SizedBox(height: 28),
-      ],
       AutofillGroup(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -309,7 +258,6 @@ class _LoginPageState extends State<LoginPage> {
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.email],
                 decoration: _decoracao('nome@saocaetanodosul.sp.gov.br'),
-                onChanged: (_) => setState(() {}),
                 onSubmitted: (_) => _focoSenha.requestFocus(),
               ),
             ),
@@ -853,116 +801,6 @@ class _SeletorModo extends StatelessWidget {
   }
 }
 
-class _CartaoPerfil extends StatelessWidget {
-  final Perfil perfil;
-  final String email;
-  final bool selecionado;
-  final VoidCallback? onTap;
-
-  const _CartaoPerfil({
-    required this.perfil,
-    required this.email,
-    required this.selecionado,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final forma = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
-      side: BorderSide(
-        color: selecionado ? Cores.primaria : Cores.borda,
-        width: selecionado ? 1.6 : 1,
-      ),
-    );
-
-    return Material(
-      color: Colors.white,
-      shape: forma,
-      child: InkWell(
-        customBorder: forma,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: selecionado ? Cores.infoFundo : Cores.fundo,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  perfil.sigla,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: selecionado ? Cores.primaria : Cores.textoSecundario,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      perfil.rotulo,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Cores.texto,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '${perfil.acesso} · $email',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13, color: Cores.textoMudo),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(Icons.chevron_right, color: Cores.textoMudo, size: 20),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _AvisoSenhaDemo extends StatelessWidget {
-  const _AvisoSenhaDemo();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF8E1),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFF6E7B0)),
-      ),
-      child: const Text.rich(
-        TextSpan(
-          text: 'Senha dos perfis: ',
-          children: [
-            TextSpan(
-              text: _senhaDemo,
-              style: TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ],
-        ),
-        style: TextStyle(fontSize: 14, color: Color(0xFF8A4B00)),
-      ),
-    );
-  }
-}
 
 class _Campo extends StatelessWidget {
   final String rotulo;
