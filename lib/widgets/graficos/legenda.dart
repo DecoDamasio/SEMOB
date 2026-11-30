@@ -17,8 +17,8 @@ class Legenda extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Wrap(
-      spacing: 18,
-      runSpacing: 6,
+      spacing: Espaco.lg,
+      runSpacing: Espaco.xs,
       children: itens
           .map(
             (item) => Row(
@@ -33,13 +33,7 @@ class Legenda extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  item.nome,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Cores.textoSecundario,
-                  ),
-                ),
+                Text(item.nome, style: Estilos.legenda),
               ],
             ),
           )

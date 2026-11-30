@@ -38,13 +38,18 @@ class AppHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final largura = MediaQuery.sizeOf(context).width;
+    final margem = Espaco.margemPagina(largura);
+    final compacto = largura < 600;
+
     return Container(
       color: Cores.primaria,
       child: Column(
         children: [
           _Centralizado(
+            margem: margem,
             child: SizedBox(
-              height: 64,
+              height: compacto ? 56 : 64,
               child: Row(
                 children: [
                   Container(
@@ -79,37 +84,40 @@ class AppHeader extends StatelessWidget {
                           'Inteligência de Mobilidade',
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: Color(0xFFC9D8EC),
+                            color: Cores.textoSobrePrimaria,
                             fontSize: 11.5,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  _situacao(compacto: MediaQuery.sizeOf(context).width < 640),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: Espaco.md),
+                  _situacao(compacto: largura < 640),
+                  const SizedBox(width: Espaco.md),
                   _MenuUsuario(
                     usuario: usuario,
                     onSair: onSair,
-                    compacto: MediaQuery.sizeOf(context).width < 900,
+                    compacto: largura < 900,
                   ),
                 ],
               ),
             ),
           ),
-          // Faixa do menu, mais escura para se destacar do cabeçalho.
+          // Faixa do menu, mais escura para se destacar do cabeçalho. No celular
+          // as abas rolam de ponta a ponta; a margem fica dentro da lista.
           Container(
             color: Cores.primariaEscura,
             child: _Centralizado(
+              margem: 0,
               child: SizedBox(
-                height: 60,
+                height: compacto ? 48 : 52,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
+                  padding: EdgeInsets.symmetric(horizontal: margem),
                   itemCount: abas.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  separatorBuilder: (_, _) => const SizedBox(width: Espaco.xs),
                   itemBuilder: (context, index) =>
-                      Center(child: _aba(index)),
+                      Center(child: _aba(index, compacto: compacto)),
                 ),
               ),
             ),
@@ -128,7 +136,7 @@ class AppHeader extends StatelessWidget {
       cor = const Color(0xFFFF8A80);
       titulo = 'API indisponível';
     } else if (situacaoDados == null) {
-      cor = const Color(0xFFC9D8EC);
+      cor = Cores.textoSobrePrimaria;
       titulo = 'Carregando...';
     } else {
       cor = const Color(0xFF3DDC97);
@@ -174,7 +182,7 @@ class AppHeader extends StatelessWidget {
               Text(
                 situacaoDados!,
                 style: const TextStyle(
-                  color: Color(0xFFC9D8EC),
+                  color: Cores.textoSobrePrimaria,
                   fontSize: 10.5,
                 ),
               ),
@@ -184,52 +192,50 @@ class AppHeader extends StatelessWidget {
     );
   }
 
-  Widget _aba(int index) {
+  Widget _aba(int index, {required bool compacto}) {
     final aba = abas[index];
     final selecionada = index == abaSelecionada;
-    final cor = selecionada ? Cores.primaria : Colors.white;
+    final cor = selecionada
+        ? Cores.primaria
+        : Colors.white.withValues(alpha: 0.86);
     final forma = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(10),
-      side: BorderSide(
-        color: selecionada
-            ? Colors.white
-            : Colors.white.withValues(alpha: 0.28),
-      ),
+      borderRadius: BorderRadius.circular(Raio.controle),
     );
 
-    // Cada aba é um botão: fundo branco na selecionada, contorno nas demais.
+    // Cada aba é um botão: fundo branco na selecionada; as demais só texto,
+    // com um realce leve ao passar o mouse.
     return Semantics(
       button: true,
       selected: selecionada,
       child: Material(
-        color: selecionada
-            ? Colors.white
-            : Colors.white.withValues(alpha: 0.08),
+        color: selecionada ? Colors.white : Colors.transparent,
         shape: forma,
         child: InkWell(
           onTap: () => onSelecionarAba(index),
           customBorder: forma,
           hoverColor: selecionada
               ? Colors.transparent
-              : Colors.white.withValues(alpha: 0.14),
+              : Colors.white.withValues(alpha: 0.10),
           child: Container(
-            height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            height: 36,
+            padding: EdgeInsets.symmetric(
+              horizontal: compacto ? Espaco.md : 14,
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(aba.icone, size: 18, color: cor),
-                const SizedBox(width: 8),
+                const SizedBox(width: Espaco.sm),
                 Text(
                   aba.rotulo,
                   style: TextStyle(
                     color: cor,
-                    fontSize: 14,
-                    fontWeight: selecionada ? FontWeight.w700 : FontWeight.w600,
+                    fontSize: 13.5,
+                    fontWeight: selecionada ? FontWeight.w600 : FontWeight.w500,
                   ),
                 ),
                 if (aba.contador > 0) ...[
-                  const SizedBox(width: 8),
+                  const SizedBox(width: Espaco.sm),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                     decoration: BoxDecoration(
@@ -341,7 +347,7 @@ class _MenuUsuario extends StatelessWidget {
                   Text(
                     usuario.perfil.rotulo,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Color(0xFFC9D8EC), fontSize: 11),
+                    style: const TextStyle(color: Cores.textoSobrePrimaria, fontSize: 11),
                   ),
                 ],
               ),
@@ -356,16 +362,17 @@ class _MenuUsuario extends StatelessWidget {
 
 class _Centralizado extends StatelessWidget {
   final Widget child;
+  final double margem;
 
-  const _Centralizado({required this.child});
+  const _Centralizado({required this.child, required this.margem});
 
   @override
   Widget build(BuildContext context) {
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1240),
+        constraints: const BoxConstraints(maxWidth: larguraMaximaConteudo),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+          padding: EdgeInsets.symmetric(horizontal: margem),
           child: child,
         ),
       ),

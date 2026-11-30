@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:http/http.dart' as http;
 
 import 'models/usuario.dart';
@@ -69,10 +70,11 @@ class _SemobAppState extends State<SemobApp> {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'SEMOB-SCS',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Cores.primaria),
-        scaffoldBackgroundColor: Cores.fundo,
-      ),
+      theme: temaApp(),
+      // Português do Brasil no calendário e nos textos prontos do Flutter (dd/mm/aaaa).
+      locale: const Locale('pt', 'BR'),
+      supportedLocales: const [Locale('pt', 'BR')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: _tela(),
     );
   }

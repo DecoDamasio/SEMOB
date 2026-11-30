@@ -18,6 +18,15 @@ class SerieGrafico {
   });
 }
 
+/// Grade horizontal dos gráficos: fina, contínua e discreta.
+const linhaDeGrade = FlLine(color: Cores.grade, strokeWidth: 1);
+
+/// Linha de base (eixo X) um tom acima da grade.
+final linhaDeBase = FlBorderData(
+  show: true,
+  border: const Border(bottom: BorderSide(color: Cores.eixo)),
+);
+
 /// Teto "redondo" para o eixo Y, dividido em 4 faixas (ex.: 22.000 -> 25.000).
 double tetoEixo(double maximo) {
   if (maximo <= 0) return 4;
@@ -83,15 +92,12 @@ class GraficoLinhas extends StatelessWidget {
               maxX: max(pontos - 1, 1).toDouble(),
               minY: 0,
               maxY: maxY,
-              borderData: FlBorderData(show: false),
+              // Linha de base mais firme; grade horizontal fina, contínua e discreta.
+              borderData: linhaDeBase,
               gridData: FlGridData(
                 drawVerticalLine: false,
                 horizontalInterval: maxY / 4,
-                getDrawingHorizontalLine: (_) => const FlLine(
-                  color: Cores.grade,
-                  strokeWidth: 1,
-                  dashArray: [4, 4],
-                ),
+                getDrawingHorizontalLine: (_) => linhaDeGrade,
               ),
               titlesData: FlTitlesData(
                 topTitles: const AxisTitles(),
@@ -175,14 +181,8 @@ class GraficoLinhas extends StatelessWidget {
                       dotData: FlDotData(show: pontos <= 1),
                       belowBarData: BarAreaData(
                         show: area,
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            serie.cor.withValues(alpha: 0.18),
-                            serie.cor.withValues(alpha: 0),
-                          ],
-                        ),
+                        // Só um véu da cor da série: a linha continua sendo o destaque.
+                        color: serie.cor.withValues(alpha: 0.08),
                       ),
                     ),
                   )

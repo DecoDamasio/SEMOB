@@ -155,24 +155,20 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Cores.fundo,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          LayoutBuilder(
-            builder: (context, constraints) {
-              if (constraints.maxWidth < 960) return _formulario(compacto: true);
+      // A ajuda fica no rodapé do formulário (e não flutuando no canto),
+      // para nunca cobrir o "Esqueci minha senha" ou o botão em telas pequenas.
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 960) return _formulario(compacto: true);
 
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(flex: 46, child: _PainelInstitucional(destaques: _destaques)),
-                  Expanded(flex: 54, child: _formulario(compacto: false)),
-                ],
-              );
-            },
-          ),
-          const Positioned(right: 16, bottom: 16, child: _BotaoAjuda()),
-        ],
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(flex: 46, child: _PainelInstitucional(destaques: _destaques)),
+              Expanded(flex: 54, child: _formulario(compacto: false)),
+            ],
+          );
+        },
       ),
     );
   }
@@ -190,7 +186,7 @@ class _LoginPageState extends State<LoginPage> {
                 compacto ? 16 : 48,
                 compacto ? 24 : 40,
                 compacto ? 16 : 48,
-                80,
+                40,
               ),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 560),
@@ -249,6 +245,13 @@ class _LoginPageState extends State<LoginPage> {
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 13, color: Cores.textoMudo),
                     ),
+                    const SizedBox(height: 8),
+                    Center(
+                      child: _LinkTexto(
+                        texto: 'Como acessar',
+                        onTap: () => _mostrarAjuda(context),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -268,12 +271,11 @@ class _LoginPageState extends State<LoginPage> {
           runSpacing: 4,
           children: [
             Text(
-              'PERFIS DE DEMONSTRAÇÃO',
+              'Perfis de demonstração',
               style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1,
-                color: Cores.textoSecundario,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Cores.texto,
               ),
             ),
             Text(
@@ -1122,84 +1124,49 @@ class _BotaoPrincipal extends StatelessWidget {
   }
 }
 
-class _BotaoAjuda extends StatelessWidget {
-  const _BotaoAjuda();
-
-  @override
-  Widget build(BuildContext context) {
-    const forma = CircleBorder(side: BorderSide(color: Cores.borda));
-
-    return Tooltip(
-      message: 'Ajuda',
-      child: Material(
-        color: Colors.white,
-        shape: forma,
-        elevation: 2,
-        child: InkWell(
-          customBorder: forma,
-          onTap: () => _mostrarAjuda(context),
-          child: const SizedBox(
-            width: 48,
-            height: 48,
-            child: Center(
-              child: Text(
-                '?',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w500,
-                  color: Cores.texto,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _mostrarAjuda(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Como acessar'),
-        content: SizedBox(
-          width: 440,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Cada perfil vê uma parte do painel:'),
-              const SizedBox(height: 12),
-              for (final perfil in Perfil.values)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: '${perfil.rotulo}: ',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        TextSpan(text: perfil.acesso),
-                      ],
-                    ),
+/// Explica como entrar e o que cada perfil vê (link "Como acessar").
+void _mostrarAjuda(BuildContext context) {
+  showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Como acessar'),
+      content: SizedBox(
+        width: 440,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Cada perfil vê uma parte do painel:'),
+            const SizedBox(height: 12),
+            for (final perfil in Perfil.values)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: '${perfil.rotulo}: ',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      TextSpan(text: perfil.acesso),
+                    ],
                   ),
                 ),
-              const SizedBox(height: 8),
-              const Text(
-                'Ainda não tem conta? Use "Criar conta". O gestor municipal '
-                'analisa a solicitação e libera o acesso.',
               ),
-            ],
-          ),
+            const SizedBox(height: 8),
+            const Text(
+              'Ainda não tem conta? Use "Criar conta". O gestor municipal '
+              'analisa a solicitação e libera o acesso.',
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Entendi'),
-          ),
-        ],
       ),
-    );
-  }
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Entendi'),
+        ),
+      ],
+    ),
+  );
 }

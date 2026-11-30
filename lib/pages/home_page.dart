@@ -176,8 +176,8 @@ class _HomePageState extends State<HomePage> {
       firstDate: limites.inicio,
       lastDate: limites.fim,
       initialDateRange: DateTimeRange(start: ajustar(inicioAtual), end: ajustar(fimAtual)),
-      // Só calendário: a digitação usaria o formato americano (mm/dd/aaaa).
-      initialEntryMode: DatePickerEntryMode.calendarOnly,
+      // Abre no calendário; o lápis permite digitar as datas (dd/mm/aaaa, app em pt_BR).
+      initialEntryMode: DatePickerEntryMode.calendar,
       helpText: 'Escolha o período',
       saveText: 'Aplicar',
       cancelText: 'Cancelar',
@@ -211,6 +211,7 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     final aba = _abasDoPerfil[_abaSelecionada];
+    final margem = Espaco.margemPagina(MediaQuery.sizeOf(context).width);
 
     return Scaffold(
       backgroundColor: Cores.fundo,
@@ -243,14 +244,14 @@ class _HomePageState extends State<HomePage> {
                 child: SingleChildScrollView(
                   child: Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1240),
+                      constraints: const BoxConstraints(maxWidth: larguraMaximaConteudo),
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+                        padding: EdgeInsets.fromLTRB(margem, Espaco.xl, margem, Espaco.xxl),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             _cabecalho(aba, snapshot.data),
-                            const SizedBox(height: 20),
+                            const SizedBox(height: Espaco.xl),
                             _conteudo(aba, snapshot),
                           ],
                         ),
@@ -278,8 +279,8 @@ class _HomePageState extends State<HomePage> {
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
-      runSpacing: 12,
-      spacing: 20,
+      runSpacing: Espaco.lg,
+      spacing: Espaco.xl,
       children: [
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -319,8 +320,20 @@ class _HomePageState extends State<HomePage> {
     // Enquanto recarrega outro período, mantém os dados anteriores na tela.
     if (!snapshot.hasData) {
       return const Padding(
-        padding: EdgeInsets.all(60),
-        child: Center(child: CircularProgressIndicator()),
+        padding: EdgeInsets.symmetric(vertical: 64),
+        child: Center(
+          child: Column(
+            children: [
+              SizedBox(
+                width: 28,
+                height: 28,
+                child: CircularProgressIndicator(strokeWidth: 3),
+              ),
+              SizedBox(height: Espaco.md),
+              Text('Carregando dados...', style: Estilos.subtituloPagina),
+            ],
+          ),
+        ),
       );
     }
 
@@ -331,11 +344,11 @@ class _HomePageState extends State<HomePage> {
     final sessaoExpirada = erro is ApiException && erro.sessaoExpirada;
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(Espaco.xl),
       decoration: BoxDecoration(
         color: Cores.criticoFundo,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFF5C2C2)),
+        borderRadius: BorderRadius.circular(Raio.cartao),
+        border: Border.all(color: Cores.criticoBorda),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
