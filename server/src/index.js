@@ -4,6 +4,7 @@ import cors from 'cors';
 import { detectarAnomalias } from './anomalias.js';
 import { configurarContasDemo, exigirLogin, rotasAuth, rotasUsuarios } from './auth.js';
 import { conectar, diasLinha, diasSistema, falhasViagem } from './db.js';
+import { rotasImportacao } from './importacao/rotas.js';
 import {
   contarDias,
   DIAS_POR_PERIODO,
@@ -157,6 +158,7 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/auth', rotasAuth);
 app.use('/api/usuarios', rotasUsuarios);
+app.use('/api/importacao', rotasImportacao);
 
 // Números da tela de login (públicos): linhas que rodaram e cumprimento nos últimos 30 dias.
 app.get('/api/destaques', async (req, res) => {

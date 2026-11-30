@@ -52,6 +52,8 @@ O app abre na tela de login. As contas ficam na coleção `usuarios` do MongoDB
 | Equipe de Operações | Visão geral, Operações, Anomalias |
 | Equipe Financeira | Visão geral, Passagens, Finanças |
 
+Todos os perfis veem também a aba **Atualizar dados** (envio de relatórios, ver [Dados](#dados)).
+
 - **Criar conta** envia uma solicitação pendente. A pessoa só entra depois que um
   gestor aprova na aba Usuários, onde também pode trocar o perfil pedido.
 - As rotas de dados exigem login. A divisão por abas é feita no app; só a gestão
@@ -73,9 +75,15 @@ A pasta `dados/` tem os relatórios do **Smart Report** (Smart Data) enviados pe
 SEMOB, salvos como HTML pelo navegador, organizados por mês (`Julho_2026/Mensal`,
 `Agosto_2026/Quinzenal`, ...). Cobrem de 01/07 a 14/09/2026.
 
-Para incluir relatórios novos, coloque-os em `dados/<Mês>_<Ano>/<Mensal|Quinzenal>/`
-e rode `npm run importar` na pasta `server`. O importador relê tudo e recria as
-coleções; dias repetidos entre mensal e quinzenal são mesclados.
+Para incluir relatórios novos, use a aba **Atualizar dados** do app: escolha os
+arquivos `.html`, confira o mês e clique em "Enviar e atualizar painel". A API salva
+cada arquivo em `dados/<Mês>_<Ano>/<Mensal|Quinzenal>/` (o mês vem do `AAAAMM` do nome;
+`Passageiros*` e `Saldos*` usam o mês escolhido na tela, conferido com o conteúdo) e roda
+o importador. Um arquivo com o mesmo nome no mesmo mês é substituído.
+
+Sem o app, dá para copiar os arquivos para essas pastas e rodar `npm run importar`
+na pasta `server`. Nos dois casos o importador relê tudo e recria as coleções; dias
+repetidos entre mensal e quinzenal são mesclados.
 
 | Relatório | Vai para | Conteúdo |
 | --- | --- | --- |
@@ -130,6 +138,15 @@ O "período anterior" usado nas comparações tem o mesmo número de dias, logo 
 | `GET /api/linhas` | km e viagens por linha |
 | `GET /api/falhas` | viagens não realizadas, não iniciadas ou não terminadas |
 | `GET /api/anomalias` | desvios detectados (ver `server/src/anomalias.js`) |
+
+Envio de relatórios (qualquer perfil logado; `server/src/importacao/rotas.js`):
+
+| Rota | Retorno |
+| --- | --- |
+| `GET /api/importacao/arquivos` | relatórios já carregados, por pasta de mês e tipo |
+| `POST /api/importacao/verificar` | `{arquivos: [nomes], mes?: AAAA-MM}` → destino ou erro de cada nome |
+| `PUT /api/importacao/arquivos?nome=&mes=` | grava um arquivo (corpo: o HTML cru, até 30 MB) |
+| `POST /api/importacao/atualizar` | roda o importador e devolve o resumo (dias, datas, arquivos por tipo) |
 
 ## Detecção de anomalias
 

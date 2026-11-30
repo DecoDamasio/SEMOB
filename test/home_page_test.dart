@@ -9,6 +9,7 @@ import 'package:http/testing.dart';
 import 'package:semob/models/usuario.dart';
 import 'package:semob/pages/home_page.dart';
 import 'package:semob/services/auth_service.dart';
+import 'package:semob/services/importacao_service.dart';
 import 'package:semob/services/operacao_service.dart';
 import 'package:semob/widgets/app_header.dart';
 
@@ -66,6 +67,7 @@ class _ApiDeTeste {
         onSair: () {},
         service: OperacaoService(client: cliente),
         auth: AuthService(client: cliente),
+        importacao: ImportacaoService(client: cliente),
       ),
     );
   }
@@ -91,7 +93,15 @@ void _usarTela(WidgetTester tester, Size tamanho) {
 Finder _abaNoMenu(String rotulo) =>
     find.descendant(of: find.byType(AppHeader), matching: find.text(rotulo));
 
-const _abas = ['Visão geral', 'Passagens', 'Operações', 'Anomalias', 'Finanças', 'Usuários'];
+const _abas = [
+  'Visão geral',
+  'Passagens',
+  'Operações',
+  'Anomalias',
+  'Finanças',
+  'Usuários',
+  'Atualizar dados',
+];
 const _periodos = ['Diário', 'Semanal', 'Quinzenal', 'Mensal'];
 
 void main() {
@@ -165,8 +175,8 @@ void main() {
 
   final abasPorPerfil = {
     Perfil.gestor: _abas,
-    Perfil.operacoes: ['Visão geral', 'Operações', 'Anomalias'],
-    Perfil.financeiro: ['Visão geral', 'Passagens', 'Finanças'],
+    Perfil.operacoes: ['Visão geral', 'Operações', 'Anomalias', 'Atualizar dados'],
+    Perfil.financeiro: ['Visão geral', 'Passagens', 'Finanças', 'Atualizar dados'],
   };
 
   for (final MapEntry(key: perfil, value: liberadas) in abasPorPerfil.entries) {
@@ -175,13 +185,10 @@ void main() {
       await tester.pumpWidget(_ApiDeTeste().home(perfil));
       await _esperarCarregamento(tester);
 
-      for (final aba in _abas) {
-        expect(
-          _abaNoMenu(aba),
-          liberadas.contains(aba) ? findsOneWidget : findsNothing,
-          reason: aba,
-        );
-      }
+      // Confere a lista do menu, e não o texto na tela: com a fonte dos testes,
+      // mais larga, as últimas abas do gestor ficam fora da área visível.
+      final menu = tester.widget<AppHeader>(find.byType(AppHeader));
+      expect([for (final aba in menu.abas) aba.rotulo], liberadas);
     });
   }
 

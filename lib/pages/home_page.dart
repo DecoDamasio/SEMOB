@@ -4,6 +4,7 @@ import '../models/operacao.dart';
 import '../models/usuario.dart';
 import '../services/api.dart';
 import '../services/auth_service.dart';
+import '../services/importacao_service.dart';
 import '../services/operacao_service.dart';
 import '../theme/tema.dart';
 import '../utils/formatacao.dart';
@@ -11,6 +12,7 @@ import '../widgets/app_header.dart';
 import '../widgets/seletor_periodo.dart';
 import 'anomalias_page.dart';
 import 'financas_page.dart';
+import 'importar_page.dart';
 import 'operacoes_page.dart';
 import 'passagens_page.dart';
 import 'usuarios_page.dart';
@@ -24,8 +26,8 @@ class _Aba {
   /// Perfis que veem a aba.
   final Set<Perfil> perfis;
 
-  /// Conteúdo a partir dos dados do período. Null na aba Usuários,
-  /// que não depende do período.
+  /// Conteúdo a partir dos dados do período. Null nas abas Usuários e
+  /// Atualizar dados, que não dependem do período.
   final Widget Function(DadosPainel dados)? construir;
 
   const _Aba(this.rotulo, this.icone, this.subtitulo, this.perfis, this.construir);
@@ -78,13 +80,23 @@ final _abas = [
     {Perfil.gestor},
     null,
   ),
+  const _Aba(
+    _atualizarDados,
+    Icons.upload_file_outlined,
+    'Envie os relatórios do Smart Report para atualizar o painel',
+    _todos,
+    null,
+  ),
 ];
+
+const _atualizarDados = 'Atualizar dados';
 
 class HomePage extends StatefulWidget {
   final Sessao sessao;
   final VoidCallback onSair;
   final OperacaoService? service;
   final AuthService? auth;
+  final ImportacaoService? importacao;
 
   const HomePage({
     super.key,
@@ -92,6 +104,7 @@ class HomePage extends StatefulWidget {
     required this.onSair,
     this.service,
     this.auth,
+    this.importacao,
   });
 
   @override
@@ -102,6 +115,8 @@ class _HomePageState extends State<HomePage> {
   late final OperacaoService _service =
       widget.service ?? OperacaoService(token: widget.sessao.token);
   late final AuthService _auth = widget.auth ?? AuthService();
+  late final ImportacaoService _importacao =
+      widget.importacao ?? ImportacaoService(token: widget.sessao.token);
 
   late final List<_Aba> _abasDoPerfil = _abas
       .where((aba) => aba.perfis.contains(widget.sessao.usuario.perfil))
@@ -173,6 +188,14 @@ class _HomePageState extends State<HomePage> {
     _filtrar(FiltroPeriodo.intervalo(escolhido.start, escolhido.end));
   }
 
+  /// Relatórios novos foram importados: busca o painel de novo e esquece os limites do calendário.
+  void _dadosAtualizados() {
+    setState(() {
+      _limitesDatas = null;
+      _carregar();
+    });
+  }
+
   Future<void> _contarPendentes() async {
     try {
       final usuarios = await _auth.listarUsuarios(widget.sessao.token);
@@ -202,7 +225,7 @@ class _HomePageState extends State<HomePage> {
                     AbaMenu(
                       a.rotulo,
                       a.icone,
-                      contador: a.construir == null ? _pendentes : 0,
+                      contador: a.rotulo == 'Usuários' ? _pendentes : 0,
                     ),
                 ],
                 abaSelecionada: _abaSelecionada,
@@ -278,6 +301,9 @@ class _HomePageState extends State<HomePage> {
 
   Widget _conteudo(_Aba aba, AsyncSnapshot<DadosPainel> snapshot) {
     final construir = aba.construir;
+    if (aba.rotulo == _atualizarDados) {
+      return ImportarPage(service: _importacao, onImportado: _dadosAtualizados);
+    }
     if (construir == null) {
       return UsuariosPage(
         auth: _auth,

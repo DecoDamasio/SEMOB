@@ -30,6 +30,7 @@ Future<dynamic> requisitarApi(
   String? token,
   Map<String, dynamic>? corpo,
   Map<String, String>? query,
+  List<int>? bytes,
 }) async {
   final requisicao = http.Request(
     metodo,
@@ -39,6 +40,11 @@ Future<dynamic> requisitarApi(
   if (corpo != null) {
     requisicao.headers['Content-Type'] = 'application/json';
     requisicao.body = jsonEncode(corpo);
+  }
+  // Arquivo cru no corpo (envio de relatórios).
+  if (bytes != null) {
+    requisicao.headers['Content-Type'] = 'application/octet-stream';
+    requisicao.bodyBytes = bytes;
   }
 
   final http.Response resposta;
