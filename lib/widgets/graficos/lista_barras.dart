@@ -21,51 +21,93 @@ class ListaBarras extends StatelessWidget {
   final List<ItemBarra> itens;
   final Color cor;
 
+  /// Rótulo, barra e valor na mesma linha: mais compacto, para rankings
+  /// com muitos itens e rótulos curtos (ex.: viagens por linha).
+  final bool rotuloAoLado;
+
   const ListaBarras({
     super.key,
     required this.itens,
     this.cor = Cores.serie1,
+    this.rotuloAoLado = false,
   });
+
+  static const _estiloRotulo = TextStyle(
+    fontSize: 12.5,
+    color: Cores.textoSecundario,
+  );
+
+  static const _estiloValor = TextStyle(
+    fontSize: 12.5,
+    fontWeight: FontWeight.w600,
+    color: Cores.texto,
+    fontFeatures: algarismosTabulares,
+  );
 
   @override
   Widget build(BuildContext context) {
+    final espaco = rotuloAoLado ? Espaco.md : Espaco.lg;
+
     return Column(
-      children: itens
-          .map(
-            (item) => Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          item.rotulo,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            color: Cores.textoSecundario,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        item.valor,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: Cores.texto,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 7),
-                  BarraProgresso(proporcao: item.proporcao, cor: cor),
-                ],
+      children: [
+        for (var i = 0; i < itens.length; i++)
+          Padding(
+            // O espaço fica só entre os itens, sem sobra embaixo do último.
+            padding: EdgeInsets.only(bottom: i == itens.length - 1 ? 0 : espaco),
+            child: rotuloAoLado ? _aoLado(itens[i]) : _empilhado(itens[i]),
+          ),
+      ],
+    );
+  }
+
+  Widget _empilhado(ItemBarra item) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                item.rotulo,
+                overflow: TextOverflow.ellipsis,
+                style: _estiloRotulo,
               ),
             ),
-          )
-          .toList(),
+            Text(item.valor, style: _estiloValor),
+          ],
+        ),
+        const SizedBox(height: 6),
+        BarraProgresso(proporcao: item.proporcao, cor: cor, altura: 6),
+      ],
+    );
+  }
+
+  Widget _aoLado(ItemBarra item) {
+    return Row(
+      children: [
+        Expanded(
+          flex: 11,
+          child: Text(
+            item.rotulo,
+            overflow: TextOverflow.ellipsis,
+            style: _estiloRotulo,
+          ),
+        ),
+        const SizedBox(width: Espaco.md),
+        Expanded(
+          flex: 9,
+          child: BarraProgresso(proporcao: item.proporcao, cor: cor, altura: 6),
+        ),
+        const SizedBox(width: Espaco.md),
+        SizedBox(
+          width: 44,
+          child: Text(
+            item.valor,
+            textAlign: TextAlign.right,
+            style: _estiloValor,
+          ),
+        ),
+      ],
     );
   }
 }

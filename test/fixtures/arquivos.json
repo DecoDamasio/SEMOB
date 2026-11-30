@@ -1,0 +1,25 @@
+{
+  "importando": false,
+  "pastas": [
+    {
+      "pasta": "Setembro_2026",
+      "mes": "2026-09",
+      "tipo": "Quinzenal",
+      "arquivos": [
+        {"nome": "Passageiros_Quinzenal.html", "relatorio": "Passageiros", "tamanho": 6408, "modificadoEm": "2026-11-05T18:53:03.444Z"},
+        {"nome": "Quinzenal_202609.html", "relatorio": "Resumo geral", "tamanho": 7079, "modificadoEm": "2026-11-05T18:53:03.479Z"},
+        {"nome": "Quinzenal_Viagens_202609.html", "relatorio": "Detalhe por viagem (guardado, ainda não usado no painel)", "tamanho": 6312433, "modificadoEm": "2026-11-05T18:53:03.502Z"}
+      ]
+    },
+    {
+      "pasta": "Agosto_2026",
+      "mes": "2026-08",
+      "tipo": "Mensal",
+      "arquivos": [
+        {"nome": "Mensal_202608.html", "relatorio": "Resumo geral", "tamanho": 12487, "modificadoEm": "2026-11-05T18:53:03.044Z"},
+        {"nome": "Mensal_Linhas_202608.html", "relatorio": "Resumo por linha", "tamanho": 42873, "modificadoEm": "2026-11-30T12:00:00.000Z"},
+        {"nome": "Saldos_Mensal.html", "relatorio": "Créditos (venda x utilização)", "tamanho": 16807, "modificadoEm": "2026-11-05T18:53:03.110Z"}
+      ]
+    }
+  ]
+}

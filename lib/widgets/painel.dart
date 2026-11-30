@@ -24,6 +24,9 @@ class Painel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Respiro interno: 20 no computador, 16 no celular.
+    final interno = MediaQuery.sizeOf(context).width < 600 ? Espaco.lg : 20.0;
+
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: decoracaoCartao,
@@ -31,7 +34,7 @@ class Painel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+            padding: EdgeInsets.fromLTRB(interno, 18, interno, Espaco.lg),
             child: Row(
               children: [
                 Expanded(
@@ -40,20 +43,23 @@ class Painel extends StatelessWidget {
                     children: [
                       Text(titulo, style: Estilos.tituloPainel),
                       if (subtitulo != null) ...[
-                        const SizedBox(height: 3),
+                        const SizedBox(height: Espaco.xs),
                         Text(subtitulo!, style: Estilos.subtituloPainel),
                       ],
                     ],
                   ),
                 ),
-                ?acao,
+                if (acao != null) ...[
+                  const SizedBox(width: Espaco.md),
+                  acao!,
+                ],
               ],
             ),
           ),
           Padding(
             padding: conteudoSemMargem
                 ? EdgeInsets.zero
-                : const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                : EdgeInsets.fromLTRB(interno, 0, interno, interno),
             child: child,
           ),
         ],
@@ -82,7 +88,7 @@ class LinhaPaineis extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               principal,
-              const SizedBox(height: 16),
+              const SizedBox(height: Espaco.lg),
               lateral,
             ],
           );
@@ -93,7 +99,7 @@ class LinhaPaineis extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(flex: 2, child: principal),
-              const SizedBox(width: 16),
+              const SizedBox(width: Espaco.lg),
               Expanded(child: lateral),
             ],
           ),
@@ -117,15 +123,30 @@ class EstadoVazio extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 28),
+      padding: const EdgeInsets.symmetric(
+        vertical: Espaco.xxl,
+        horizontal: Espaco.lg,
+      ),
       child: Column(
         children: [
-          Icon(icone, color: Cores.textoMudo, size: 28),
-          const SizedBox(height: 8),
+          Container(
+            width: 44,
+            height: 44,
+            decoration: const BoxDecoration(
+              color: Cores.fundo,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icone, color: Cores.textoMudo, size: 22),
+          ),
+          const SizedBox(height: Espaco.md),
           Text(
             texto,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12.5, color: Cores.textoSecundario),
+            style: const TextStyle(
+              fontSize: 13,
+              height: 1.4,
+              color: Cores.textoSecundario,
+            ),
           ),
         ],
       ),

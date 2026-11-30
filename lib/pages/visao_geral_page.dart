@@ -169,14 +169,14 @@ class _PainelAnomalias extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: anomalias.isEmpty ? Cores.borda : const Color(0xFFF3D9A4),
+          color: anomalias.isEmpty ? Cores.borda : Cores.alertaBorda,
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            color: anomalias.isEmpty ? Cores.sucessoFundo : const Color(0xFFFFF9EB),
+            color: anomalias.isEmpty ? Cores.sucessoFundo : Cores.alertaFaixa,
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             child: Row(
               children: [
@@ -196,7 +196,7 @@ class _PainelAnomalias extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: anomalias.isEmpty ? Cores.sucesso : const Color(0xFF8A4B00),
+                      color: anomalias.isEmpty ? Cores.sucesso : Cores.alertaTexto,
                     ),
                   ),
                 ),
@@ -205,8 +205,8 @@ class _PainelAnomalias extends StatelessWidget {
                     texto: anomalias.length == 1
                         ? '1 anomalia'
                         : '${anomalias.length} anomalias',
-                    cor: const Color(0xFF8A4B00),
-                    fundo: const Color(0xFFFCE8BF),
+                    cor: Cores.alertaTexto,
+                    fundo: Cores.alertaSelo,
                   ),
               ],
             ),
