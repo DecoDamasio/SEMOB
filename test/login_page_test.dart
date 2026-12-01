@@ -92,7 +92,7 @@ void main() {
     });
   }
 
-  testWidgets('perfil de demonstração preenche os campos e entra', (tester) async {
+  testWidgets('tela não mostra as contas de teste, mas dá para entrar com elas', (tester) async {
     _usarTela(tester, const Size(1440, 900));
     Sessao? sessao;
     await tester.pumpWidget(
@@ -102,10 +102,12 @@ void main() {
     );
     await _esperar(tester);
 
-    await _tocar(tester, find.text('Gestor Municipal'));
-    await tester.pump();
-    expect(find.text('gestor@semob.scs.gov.br'), findsOneWidget);
+    // As contas existem na API, mas e-mails e senha não aparecem na apresentação.
+    expect(find.textContaining('semob2026'), findsNothing);
+    expect(find.textContaining('@semob.scs.gov.br'), findsNothing);
 
+    await tester.enterText(find.byType(TextField).at(0), 'gestor@semob.scs.gov.br');
+    await tester.enterText(find.byType(TextField).at(1), 'semob2026');
     await _tocar(tester, find.text('Acessar dashboard'));
     await _esperar(tester);
 
