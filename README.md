@@ -81,6 +81,9 @@ cada arquivo em `dados/<Mês>_<Ano>/<Mensal|Quinzenal>/` (o mês vem do `AAAAMM`
 `Passageiros*` e `Saldos*` usam o mês escolhido na tela, conferido com o conteúdo) e roda
 o importador. Um arquivo com o mesmo nome no mesmo mês é substituído.
 
+Um relatório enviado por engano pode ser excluído na mesma aba, pela lixeira em
+"Relatórios já carregados". A API apaga o arquivo e o painel é recalculado sem ele.
+
 Sem o app, dá para copiar os arquivos para essas pastas e rodar `npm run importar`
 na pasta `server`. Nos dois casos o importador relê tudo e recria as coleções; dias
 repetidos entre mensal e quinzenal são mesclados.

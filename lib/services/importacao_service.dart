@@ -66,13 +66,15 @@ class ImportacaoService {
     return ResumoImportacao.fromJson(json as Map<String, dynamic>);
   }
 
-Future<void> excluir(String pasta, String tipo, String nome) async {
-  await requisitarApi(
-    _client,
-    'DELETE',
-    '/api/importacao/arquivos',
-    token: token,
-    query: {'pasta': pasta, 'tipo': tipo, 'nome': nome},
-  );
-}
+  /// Exclui um relatório do servidor. Depois chame [atualizarPainel] para o painel
+  /// deixar de contar com ele.
+  Future<void> excluir(String pasta, String tipo, String nome) async {
+    await requisitarApi(
+      _client,
+      'DELETE',
+      '/api/importacao/arquivos',
+      token: token,
+      query: {'pasta': pasta, 'tipo': tipo, 'nome': nome},
+    );
+  }
 }

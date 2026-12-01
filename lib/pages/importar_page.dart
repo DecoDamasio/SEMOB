@@ -15,7 +15,6 @@ final _dataHora = DateFormat('dd/MM/yyyy HH:mm');
 
 enum _Situacao { aguardando, enviando, enviado, falhou }
 
-
 class _Escolhido {
   final PlatformFile arquivo;
   VerificacaoArquivo? verificacao;
@@ -43,10 +42,11 @@ class ImportarPage extends StatefulWidget {
 }
 
 class _ImportarPageState extends State<ImportarPage> {
-  final _excluindo = <String>{};
   var _escolhidos = <_Escolhido>[];
 
-  
+  /// Relatório sendo excluído ("pasta/tipo/nome"). Um por vez: cada exclusão recalcula o painel.
+  String? _excluindo;
+
   String _mes = chaveMes(DateTime(DateTime.now().year, DateTime.now().month - 1));
 
   bool _verificando = false;
@@ -194,47 +194,63 @@ class _ImportarPageState extends State<ImportarPage> {
     });
     _carregarLista();
   }
-  Future<void> _excluir(PastaRelatorios pasta, String nomeArquivo) async {
-  final confirmou = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('Excluir relatório?'),
-      content: Text(
-        '"$nomeArquivo" será removido de ${pasta.titulo} e o painel '
-        'será recalculado sem ele. Essa ação não pode ser desfeita.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancelar'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, true),
-          style: FilledButton.styleFrom(backgroundColor: Cores.critico),
-          child: const Text('Excluir'),
-        ),
-      ],
-    ),
-  );
-  if (confirmou != true) return;
 
-  final chave = '${pasta.titulo}/$nomeArquivo';
-  setState(() => _excluindo.add(chave));
-  try {
-    await widget.service.excluir(pasta.pasta, pasta.tipo, nomeArquivo);
-    await widget.service.atualizarPainel();
-    widget.onImportado?.call();
+  /// Pede confirmação, exclui o relatório no servidor e recalcula o painel sem ele.
+  Future<void> _excluir(PastaRelatorios pasta, String nomeArquivo) async {
+    final confirmou = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Excluir relatório?'),
+        content: Text(
+          '"$nomeArquivo" será removido de ${pasta.titulo} e o painel '
+          'será recalculado sem ele. Essa ação não pode ser desfeita.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(backgroundColor: Cores.critico),
+            child: const Text('Excluir'),
+          ),
+        ],
+      ),
+    );
+    if (confirmou != true || !mounted) return;
+
+    setState(() => _excluindo = _chave(pasta, nomeArquivo));
+    try {
+      await widget.service.excluir(pasta.pasta, pasta.tipo, nomeArquivo);
+      try {
+        await widget.service.atualizarPainel();
+        widget.onImportado?.call();
+        _avisar('Relatório excluído e painel atualizado.');
+      } catch (e) {
+        _avisarErro('O relatório foi excluído, mas o painel não foi atualizado: ${_mensagem(e)}');
+      }
+    } catch (e) {
+      _avisarErro('Não foi possível excluir: ${_mensagem(e)}');
+    }
+
+    // Recarrega antes de tirar o indicador, para a linha excluída não voltar a piscar.
     await _carregarLista();
-  } catch (e) {
-    _avisarErro('Não foi possível excluir: ${_mensagem(e)}');
-  } finally {
-    if (mounted) setState(() => _excluindo.remove(chave));
+    if (mounted) setState(() => _excluindo = null);
   }
-}
+
+  String _chave(PastaRelatorios pasta, String nomeArquivo) =>
+      '${pasta.pasta}/${pasta.tipo}/$nomeArquivo';
 
   String _mensagem(Object erro) => erro is ApiException ? erro.mensagem : 'Erro: $erro';
 
+  void _avisar(String texto) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
+  }
+
   void _avisarErro(String texto) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(backgroundColor: Cores.critico, content: Text(texto)),
     );
@@ -625,40 +641,43 @@ class _ImportarPageState extends State<ImportarPage> {
           ),
           child: Text(pasta.titulo, style: Estilos.tituloPainel),
         ),
-       Tabela(
-  larguraMinima: 640,
-  colunas: const [
-    ColunaTabela('Arquivo', flex: 4),
-    ColunaTabela('Conteúdo', flex: 4),
-    ColunaTabela('Atualizado em', flex: 2, alinharDireita: true),
-    ColunaTabela('', flex: 1, alinharDireita: true),
-  ],
-  linhas: [
-    for (final arquivo in pasta.arquivos)
-      [
-        Text(arquivo.nome, overflow: TextOverflow.ellipsis, style: Estilos.celulaDestaque),
-        Text(arquivo.relatorio, overflow: TextOverflow.ellipsis, style: Estilos.celula),
-        Text(_dataHora.format(arquivo.modificadoEm), style: Estilos.celula),
-        _excluindo.contains('${pasta.titulo}/${arquivo.nome}')
-            ? const Align(
-                alignment: Alignment.centerRight,
-                child: SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+        Tabela(
+          larguraMinima: 640,
+          colunas: const [
+            ColunaTabela('Arquivo', flex: 4),
+            ColunaTabela('Conteúdo', flex: 4),
+            ColunaTabela('Atualizado em', flex: 2, alinharDireita: true),
+            ColunaTabela('', flex: 1, alinharDireita: true),
+          ],
+          linhas: [
+            for (final arquivo in pasta.arquivos)
+              [
+                Text(arquivo.nome, overflow: TextOverflow.ellipsis, style: Estilos.celulaDestaque),
+                Text(arquivo.relatorio, overflow: TextOverflow.ellipsis, style: Estilos.celula),
+                Text(_dataHora.format(arquivo.modificadoEm), style: Estilos.celula),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: _excluindo == _chave(pasta, arquivo.nome)
+                      ? const Padding(
+                          padding: EdgeInsets.only(right: 15),
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        )
+                      : IconButton(
+                          tooltip: 'Excluir relatório',
+                          color: Cores.critico,
+                          icon: const Icon(Icons.delete_outline, size: 18),
+                          onPressed: _enviando || _excluindo != null
+                              ? null
+                              : () => _excluir(pasta, arquivo.nome),
+                        ),
                 ),
-              )
-            : Align(
-                alignment: Alignment.centerRight,
-                child: IconButton(
-                  tooltip: 'Excluir',
-                  icon: const Icon(Icons.delete_outline, size: 18, color: Cores.critico),
-                  onPressed: _enviando ? null : () => _excluir(pasta, arquivo.nome),
-                ),
-              ),
-      ],
-  ],
-),
+              ],
+          ],
+        ),
       ],
     );
   }

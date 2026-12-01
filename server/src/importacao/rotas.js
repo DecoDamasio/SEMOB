@@ -6,7 +6,7 @@
 // (multer) e o app consegue mostrar o progresso arquivo por arquivo.
 import { randomUUID } from 'node:crypto';
 import { existsSync, readdirSync, statSync } from 'node:fs';
-import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, rename, rm, rmdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import express, { Router } from 'express';
@@ -20,6 +20,8 @@ const MESES = [
   'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
 ];
 const TIPOS = ['Mensal', 'Quinzenal'];
+// Pasta de um mês, como o envio cria: "Agosto_2026".
+const PADRAO_PASTA = new RegExp(`^(${MESES.join('|')})_\\d{4}$`);
 
 // O maior relatório hoje (detalhe por viagem do mês) tem uns 14 MB.
 const LIMITE_MB = 30;
@@ -214,6 +216,37 @@ rotasImportacao.put(
     });
   },
 );
+
+// Exclui um relatório: DELETE /arquivos?pasta=Agosto_2026&tipo=Mensal&nome=Mensal_202608.html.
+// Só aceita nomes no padrão do envio, então não dá para apagar nada fora de dados/.
+// O app chama /atualizar logo depois, para o painel deixar de contar com o arquivo.
+rotasImportacao.delete('/arquivos', async (req, res) => {
+  const { pasta, tipo, nome } = req.query;
+  if (!PADRAO_PASTA.test(pasta) || !TIPOS.includes(tipo) || !/^[\w-]+\.html$/.test(nome)) {
+    return res.status(400).json({
+      erro: 'Este arquivo não pode ser excluído pelo app. Avise o responsável pelo sistema.',
+    });
+  }
+  // A importação lê os arquivos da pasta: apagar no meio dela faria a leitura falhar.
+  if (emAndamento) {
+    return res.status(409).json({
+      erro: 'O painel está sendo atualizado agora. Espere terminar e tente de novo.',
+    });
+  }
+
+  const pastaTipo = join(PASTA_DADOS, pasta, tipo);
+  const arquivo = join(pastaTipo, nome);
+  if (!existsSync(arquivo)) {
+    return res.status(404).json({ erro: 'Este relatório já não está no servidor. Atualize a lista.' });
+  }
+  await rm(arquivo);
+  // Apaga as pastas que ficaram vazias, para a lista não mostrar um mês sem arquivos.
+  await rmdir(pastaTipo).catch(() => {});
+  await rmdir(join(PASTA_DADOS, pasta)).catch(() => {});
+
+  console.log(`Relatório excluído por ${req.usuario.email}: ${pasta}/${tipo}/${nome}`);
+  res.json({ nome, pasta, tipo });
+});
 
 // Relê a pasta dados/ e recria as coleções do painel. Devolve o resumo da importação.
 rotasImportacao.post('/atualizar', async (req, res) => {
