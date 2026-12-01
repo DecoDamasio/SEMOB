@@ -3,33 +3,29 @@
 enum Perfil {
   gestor(
     'Gestor Municipal',
-    'GM',
     'Gestão (gestor municipal)',
     'Acesso completo e aprovação de contas',
   ),
   operacoes(
     'Equipe de Operações',
-    'OP',
     'Operações',
     'Visão geral + Operações + Anomalias',
   ),
   financeiro(
     'Equipe Financeira',
-    'FN',
     'Financeiro',
     'Visão geral + Passagens + Finanças',
   );
 
   final String rotulo;
-  final String sigla;
 
   /// Nome do setor no formulário de "Criar conta".
   final String setor;
 
-  /// Resumo do que o perfil vê, usado na tela de login.
+  /// Resumo do que o perfil vê, usado na ajuda da tela de login.
   final String acesso;
 
-  const Perfil(this.rotulo, this.sigla, this.setor, this.acesso);
+  const Perfil(this.rotulo, this.setor, this.acesso);
 
   static Perfil? deNome(Object? nome) =>
       values.where((perfil) => perfil.name == nome).firstOrNull;

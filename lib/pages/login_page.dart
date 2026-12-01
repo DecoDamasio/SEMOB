@@ -6,7 +6,6 @@ import '../services/auth_service.dart';
 import '../theme/tema.dart';
 import '../utils/formatacao.dart';
 
-
 const _textoClaro = Color(0xFFD6E2F2);
 const _textoClaroMudo = Color(0xFFC9D8EC);
 

@@ -59,13 +59,13 @@ Todos os perfis veem também a aba **Atualizar dados** (envio de relatórios, ve
 - As rotas de dados exigem login. A divisão por abas é feita no app; só a gestão
   de contas é restrita ao gestor também na API.
 - **Contas de teste** (senha `semob2026`): `gestor@`, `operacoes@` e
-  `financeiro@semob.scs.gov.br`. São criadas ao subir a API e aparecem na tela de login.
+  `financeiro@semob.scs.gov.br`. São criadas ao subir a API. Elas não aparecem na
+  tela de login: digite o e-mail e a senha.
 
 Na versão final, sem contas de teste:
 
 1. `PERFIS_DEMO=false` no `server/.env`: as contas de teste são apagadas ao subir a API.
-2. `flutter run --dart-define=PERFIS_DEMO=false`: esconde os perfis da tela de login.
-3. Crie o primeiro gestor: `npm run criar-gestor -- "Nome Completo" email senha` (pasta `server`).
+2. Crie o primeiro gestor: `npm run criar-gestor -- "Nome Completo" email senha` (pasta `server`).
 
 Ainda não há recuperação de senha pelo app.
 

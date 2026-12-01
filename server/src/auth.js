@@ -14,7 +14,7 @@ const DURACAO_SESSAO_MS = 8 * 60 * 60 * 1000;
 const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SENHA_MINIMA = 6;
 
-// Contas de teste mostradas na tela de login. Desligue com PERFIS_DEMO=false no .env.
+// Contas de teste (não aparecem na tela de login). Desligue com PERFIS_DEMO=false no .env.
 export const SENHA_DEMO = 'semob2026';
 const CONTAS_DEMO = [
   { nome: 'Gestor Municipal', email: 'gestor@semob.scs.gov.br', perfil: 'gestor' },
